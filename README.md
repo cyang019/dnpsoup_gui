@@ -14,37 +14,29 @@ directly from the desktop app using a local DNPSoup executable.
 
 ##### Spin system
 
-![Spin editor, interactions, and 3D geometry for the CA-NOVEL example](resources/images/dnpsoup_page1.png)
+![Spin editor, interactions, and 3D geometry for the CA-NOVEL example](resources/images/spin-system-blue.png)
 
 ##### Pulse sequence
 
-![Radiation components, pulse sections, and sequence order for CA-NOVEL](resources/images/dnpsoup_page2.png)
+![Radiation components, pulse sections, and sequence order for CA-NOVEL](resources/images/pulse-sequence-blue.png)
 
 ##### Simulation settings
 
-![Task, hardware, and sample settings for a 1D scan](resources/images/dnpsoup_page3.png)
+![Task, hardware, and sample settings for a 1D scan](resources/images/simulation-settings-blue.png)
 
-#### Download
+#### Develop from source
 
-``` bash
+Use [Node.js 22](https://nodejs.org/en/download/).
+
+```bash
 git clone https://github.com/cyang019/dnpsoup_gui.git
-```
-
-
-#### Run in Development Mode
-
-Download [Node.js](https://nodejs.org/en/download/) for your platform.
-
-```cd``` into the dnpsoup_gui root directory.
-
-``` bash
-# install dependencies
-npm install
-
-# run the software with development tools at localhost:9080
+cd dnpsoup_gui
+npm ci --ignore-scripts
+npm rebuild electron
 npm run dev
 ```
 
+The development server runs at `http://localhost:9080` and opens the desktop app.
 
 #### Run a simulation
 
@@ -82,21 +74,11 @@ architectures against a pinned DNPSoup commit. For a public download, sign the a
 code with Developer ID, then notarize and staple the disk image before publishing
 it. [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 
-#### Build Setup
+#### Run tests and lint
 
-``` bash
-# install dependencies
-npm install
-
-# serve with hot reload at localhost:9080
-npm run dev
-
-# build electron application for production
-npm run build
-
-# lint all JS/Vue component files in `src/`
+```bash
+npm test
 npm run lint
-
 ```
 
 ---
