@@ -12,15 +12,18 @@ directly from the desktop app using a local DNPSoup executable.
 
 #### Appearance
 
-- A spin system
-![Page1](resources/images/dnpsoup_page1.png)
+##### Spin system
 
-- A DNP pulse sequence
-![Page2](resources/images/dnpsoup_page2.png)
+![Spin editor, interactions, and 3D geometry for the CA-NOVEL example](resources/images/dnpsoup_page1.png)
 
-- Other experiment specific settings
-![Page3](resources/images/dnpsoup_page3.png)
-  
+##### Pulse sequence
+
+![Radiation components, pulse sections, and sequence order for CA-NOVEL](resources/images/dnpsoup_page2.png)
+
+##### Simulation settings
+
+![Task, hardware, and sample settings for a 1D scan](resources/images/dnpsoup_page3.png)
+
 #### Download
 
 ``` bash
