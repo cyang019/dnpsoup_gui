@@ -1,17 +1,11 @@
 'use strict'
 
 import { app, BrowserWindow } from 'electron'
+import path from 'path'
+import { registerSimulationHandlers } from './simulation-ipc'
 
 /* eslint-disable no-unused-vars */
 import store from '../renderer/store'
-
-/**
- * Set `__static` path to static files in production
- * https://simulatedgreg.gitbooks.io/electron-vue/content/en/using-static-assets.html
- */
-if (process.env.NODE_ENV !== 'development') {
-  global.__static = require('path').join(__dirname, '/static').replace(/\\/g, '\\\\')
-}
 
 let mainWindow
 const winURL = process.env.NODE_ENV === 'development'
@@ -27,8 +21,9 @@ function createWindow () {
     useContentSize: true,
     width: 1000,
     webPreferences: {
-      nodeIntegration: true,
-      nodeIntegrationInWorker: true
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      sandbox: true
     }
   })
 
@@ -39,7 +34,10 @@ function createWindow () {
   })
 }
 
-app.on('ready', createWindow)
+app.on('ready', () => {
+  registerSimulationHandlers(() => mainWindow)
+  createWindow()
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

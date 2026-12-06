@@ -1,0 +1,55 @@
+name: Package macOS
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/package-macos.yml'
+      - '.electron-vue/**'
+      - 'package*.json'
+      - 'scripts/**'
+      - 'src/**'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    env:
+      DNPSOUP_SOURCE_DIR: ${{ github.workspace }}/native-source
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    defaults:
+      run:
+        working-directory: gui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui
+      - uses: actions/checkout@v4
+        with:
+          repository: cyang019/dnpsoup
+          ref: 61421acd0ad263713fbf02bb680bfabd1f1b2561
+          submodules: recursive
+          path: native-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build:mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dnpsoup-macos-${{ matrix.arch }}-unsigned
+          path: gui/build/*-mac-${{ matrix.arch }}.dmg
+          if-no-files-found: error

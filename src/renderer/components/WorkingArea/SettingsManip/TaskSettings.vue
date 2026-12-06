@@ -20,7 +20,7 @@
             <span
               class="bg-light m-1 px-2 py-1"
             >
-              {{stateTaskName}}
+              {{ stateTaskName === 'Default' ? 'Choose a task' : stateTaskName }}
             </span>
           </div>
 

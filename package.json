@@ -6,22 +6,23 @@
   "license": "BSD-3-Clause",
   "main": "./dist/electron/main.js",
   "scripts": {
-    "build": "node .electron-vue/build.js && electron-builder -mwl",
-    "build:dir": "node .electron-vue/build.js && electron-builder --dir",
+    "build": "node --openssl-legacy-provider .electron-vue/build.js && electron-builder -mwl",
+    "build:dir": "node --openssl-legacy-provider .electron-vue/build.js && electron-builder --dir",
+    "build:mac": "bash scripts/build-mac.sh",
     "build:clean": "cross-env BUILD_TARGET=clean node .electron-vue/build.js",
-    "build:web": "cross-env BUILD_TARGET=web node .electron-vue/build.js",
-    "dev": "node .electron-vue/dev-runner.js",
-    "test": "node tests/simulation-config.test.js",
+    "build:web": "cross-env BUILD_TARGET=web node --openssl-legacy-provider .electron-vue/build.js",
+    "dev": "node --openssl-legacy-provider .electron-vue/dev-runner.js",
+    "test": "node tests/simulation-config.test.js && node tests/simulation-runner.test.js",
     "lint": "eslint --ext .js,.vue -f ./node_modules/eslint-friendly-formatter src",
     "lint:fix": "eslint --ext .js,.vue -f ./node_modules/eslint-friendly-formatter --fix src",
     "pack": "npm run pack:main && npm run pack:renderer",
-    "pack:main": "cross-env NODE_ENV=production webpack --progress --colors --config .electron-vue/webpack.main.config.js",
-    "pack:renderer": "cross-env NODE_ENV=production webpack --progress --colors --config .electron-vue/webpack.renderer.config.js",
+    "pack:main": "cross-env NODE_OPTIONS=--openssl-legacy-provider NODE_ENV=production webpack --progress --colors --config .electron-vue/webpack.main.config.js",
+    "pack:renderer": "cross-env NODE_OPTIONS=--openssl-legacy-provider NODE_ENV=production webpack --progress --colors --config .electron-vue/webpack.renderer.config.js",
     "postinstall": "npm run lint:fix"
   },
   "build": {
     "productName": "dnpsoup_gui",
-    "appId": "com.example.yourapp",
+    "appId": "com.github.cyang019.dnpsoup",
     "directories": {
       "output": "build"
     },
@@ -44,7 +45,13 @@
       ]
     },
     "mac": {
-      "icon": "build/icons/icon.icns"
+      "icon": "build/icons/icon.icns",
+      "extraResources": [
+        {
+          "from": "build/native/stage/${arch}",
+          "to": "dnpsoup"
+        }
+      ]
     },
     "win": {
       "icon": "build/icons/icon.ico"
@@ -85,8 +92,8 @@
     "css-loader": "^3.5.3",
     "del": "^3.0.0",
     "devtron": "^1.4.0",
-    "electron": "^8.3.1",
-    "electron-builder": "^20.44.4",
+    "electron": "44.12.1",
+    "electron-builder": "26.18.0",
     "electron-debug": "^1.5.0",
     "electron-devtools-installer": "^2.2.4",
     "eslint": "^4.19.1",

@@ -5,6 +5,7 @@ process.env.BABEL_ENV = 'main'
 const path = require('path')
 const { dependencies } = require('../package.json')
 const webpack = require('webpack')
+const CopyWebpackPlugin = require('copy-webpack-plugin')
 
 const MinifyPlugin = require("babel-minify-webpack-plugin")
 
@@ -49,7 +50,10 @@ let mainConfig = {
     path: path.join(__dirname, '../dist/electron')
   },
   plugins: [
-    new webpack.NoEmitOnErrorsPlugin()
+    new webpack.NoEmitOnErrorsPlugin(),
+    new CopyWebpackPlugin({
+      patterns: [{ from: path.join(__dirname, '../src/main/preload.js'), to: 'preload.js' }]
+    })
   ],
   resolve: {
     extensions: ['.js', '.json', '.node']

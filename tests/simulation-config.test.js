@@ -20,11 +20,16 @@ const componentPath = path.join(__dirname, '../src/renderer/components/ControlAr
 const { script } = parseComponent(readFileSync(componentPath, 'utf8'))
 const { code } = babel.transform(script.content, babelOptions)
 const componentModule = { exports: {} }
+const ipcRenderer = {}
+const desktopWindow = {}
+const contextBridge = { exposeInMainWorld: (key, value) => { desktopWindow[key] = value } }
 
 // Exercise the component options without starting Electron or opening dialogs.
-const componentRequire = name => name === 'electron' ? {} : require(name)
-const loadComponent = compileFunction(code, ['require', 'module', 'exports'], { filename: componentPath })
-loadComponent(componentRequire, componentModule, componentModule.exports)
+const preloadPath = path.join(__dirname, '../src/main/preload.js')
+const loadPreload = compileFunction(readFileSync(preloadPath, 'utf8'), ['require'], { filename: preloadPath })
+loadPreload(() => ({ contextBridge, ipcRenderer }))
+const loadComponent = compileFunction(code, ['require', 'module', 'exports', 'window'], { filename: componentPath })
+loadComponent(require, componentModule, componentModule.exports, desktopWindow)
 const ControlArea = Vue.extend(componentModule.exports.default)
 
 function createEditor () {
@@ -127,4 +132,106 @@ test('renames retain pulse references and deletion protects dependent sections',
 
   store.dispatch('pulseseq/deleteSectionByName', 'repeat')
   assert.deepEqual(JSON.parse(editor.prepareOutput()).pulseseq.sequence, [])
+})
+
+test('Run uses the Save snapshot and displays the reported result', async () => {
+  const editor = createEditor()
+  store.dispatch('SimSettings/setTaskName', 'Intensity')
+  editor.populatePulseseq(pulseSequence())
+  const input = editor.prepareOutput()
+  const calls = []
+  ipcRenderer.invoke = async (...args) => {
+    calls.push(args)
+    if (args[0] === 'simulation:choose-executable') return '/local/dnpsoup_exec'
+    editor.appendRunLog('Intensity complete\n')
+    return { status: 'completed', resultPath: '/run/simulation.result' }
+  }
+
+  await editor.runClicked()
+  assert.deepEqual(calls, [['simulation:choose-executable'], ['simulation:run', input]])
+  assert.equal(editor.runStatus, 'completed')
+  assert.equal(editor.runLog, 'Intensity complete\n')
+  assert.equal(editor.resultPath, '/run/simulation.result')
+})
+
+test('Run asks the user to choose a task without launching the simulator', async () => {
+  const editor = createEditor()
+  editor.executable = '/local/dnpsoup_exec'
+  let invoked = false
+  ipcRenderer.invoke = () => { invoked = true }
+
+  await editor.runClicked()
+  assert.equal(editor.runStatus, 'failed')
+  assert.match(editor.runError, /Choose a simulation task.*Intensity/)
+  assert.equal(invoked, false)
+  assert.equal(JSON.parse(editor.prepareOutput()).settings.task, 'Default')
+})
+
+test('Save and Load pass the configuration through the main process', async () => {
+  const editor = createEditor()
+  editor.populatePulseseq(pulseSequence())
+  const saved = editor.prepareOutput()
+  const calls = []
+  ipcRenderer.invoke = async (...args) => {
+    calls.push(args)
+    return args[0] === 'configuration:open' ? saved : undefined
+  }
+
+  await editor.saveToFileClicked()
+  editor.resetClicked()
+  await editor.loadFromFileClicked()
+  assert.deepEqual(calls, [['configuration:save', saved], ['configuration:open']])
+  assert.deepEqual(JSON.parse(editor.prepareOutput()).pulseseq, JSON.parse(saved).pulseseq)
+})
+
+test('Run uses the bundled executable after clearing a custom selection', async () => {
+  const editor = createEditor()
+  store.dispatch('SimSettings/setTaskName', 'Intensity')
+  const bundledExecutable = '/app/Resources/dnpsoup/dnpsoup_exec'
+  const calls = []
+  ipcRenderer.on = () => {}
+  ipcRenderer.invoke = async channel => {
+    calls.push(channel)
+    if (channel === 'simulation:get-executable') {
+      return { executable: '/custom/dnpsoup_exec', bundledExecutable }
+    }
+    if (channel === 'simulation:use-bundled-executable') return bundledExecutable
+    return { status: 'completed', resultPath: '/run/simulation.result' }
+  }
+  await editor.$options.mounted[0].call(editor)
+  assert.equal(editor.executable, '/custom/dnpsoup_exec')
+  assert.equal(editor.bundledExecutable, bundledExecutable)
+
+  await editor.useBundledExecutable()
+  await editor.runClicked()
+  assert.equal(editor.executable, bundledExecutable)
+  assert.equal(editor.runStatus, 'completed')
+  assert.deepEqual(calls, [
+    'simulation:get-executable', 'simulation:use-bundled-executable', 'simulation:run'
+  ])
+})
+
+test('Cancel leaves the run active until the simulator stops', async () => {
+  const editor = createEditor()
+  store.dispatch('SimSettings/setTaskName', 'Intensity')
+  editor.executable = '/local/dnpsoup_exec'
+  let finishRun
+  const calls = []
+  ipcRenderer.invoke = channel => {
+    calls.push(channel)
+    if (channel === 'simulation:run') {
+      return new Promise(resolve => { finishRun = resolve })
+    }
+    return Promise.resolve()
+  }
+
+  const pendingRun = editor.runClicked()
+  await editor.cancelRun()
+  assert.equal(editor.runStatus, 'cancelling')
+  assert.equal(editor.runActive, true)
+  finishRun({ status: 'cancelled' })
+  await pendingRun
+  assert.deepEqual(calls, ['simulation:run', 'simulation:cancel'])
+  assert.equal(editor.runStatus, 'cancelled')
+  assert.equal(editor.runActive, false)
 })

@@ -1,7 +1,6 @@
 <template>
   <div id="control-area" class="d-flex flex-column mx-2 my-1">
-    <!-- <p><strong>Execute Tasks</strong></p> -->
-    <div class="d-flex flex-row justify-content-between">
+    <div class="d-flex flex-wrap align-items-center justify-content-between">
       <button class="btn btn-primary btn-md" @click="saveToFileClicked">
         Save to File
       </button>
@@ -11,29 +10,63 @@
       <button class="btn btn-primary btn-md" @click="resetClicked">
         Reset
       </button>
-      <div></div>
-      <div></div>
-      <!-- <button class="btn btn-primary btn-md disabled" @click="runClicked"
-        data-toggle="tooltip" data-placement="top"
-        title="would execute dnpsoup_cli with the current simulation settings as input"
-      >
-        <span>
-          Run (Not Available Yet)
-        </span>
-      </button> -->
+      <button class="btn btn-outline-secondary btn-md" :disabled="runActive || choosingExecutable"
+        @click="chooseExecutable">
+        Choose Executable
+      </button>
+      <button v-if="bundledExecutable && executable !== bundledExecutable"
+        class="btn btn-outline-secondary btn-md" :disabled="runActive || choosingExecutable"
+        @click="useBundledExecutable">
+        Use Bundled Executable
+      </button>
+      <button class="btn btn-success btn-md" :disabled="runActive || choosingExecutable" @click="runClicked">
+        Run
+      </button>
+      <button v-if="runActive" class="btn btn-outline-danger btn-md"
+        :disabled="runStatus === 'cancelling'" @click="cancelRun">
+        Cancel Run
+      </button>
+    </div>
+    <small v-if="executable" class="simulation-path text-muted">
+      {{ executable === bundledExecutable ? 'Bundled DNPSoup executable' : executable }}
+    </small>
+    <div v-if="runStatus || runError" class="simulation-details border rounded mt-2 p-2">
+      <div role="status" aria-live="polite">
+        <strong v-if="runStatus === 'running'">Running simulation…</strong>
+        <strong v-if="runStatus === 'cancelling'">Cancelling simulation…</strong>
+        <strong v-if="runStatus === 'cancelled'">Simulation cancelled.</strong>
+        <strong v-if="runStatus === 'completed'">Simulation completed.</strong>
+        <span v-if="runError" class="simulation-error text-danger">{{ runError }}</span>
+      </div>
+      <div v-if="resultPath" class="simulation-path">
+        {{ resultPath }}
+        <button class="btn btn-link btn-sm" @click="showResult">Show in Folder</button>
+      </div>
+      <pre v-if="runLog" class="simulation-log mt-2 mb-0 p-2 bg-light" tabindex="0" aria-label="Simulation log">{{ runLog }}</pre>
     </div>
   </div>
 </template>
 
 <script>
 import { mapState, mapActions } from 'vuex'
-import { remote } from 'electron'
-// const { dialog } = require('electron').remote
-const fs = require('fs')
 
 export default {
   name: 'control-area',
+  data () {
+    return {
+      executable: '',
+      bundledExecutable: '',
+      choosingExecutable: false,
+      runStatus: '',
+      runError: '',
+      runLog: '',
+      resultPath: ''
+    }
+  },
   computed: {
+    runActive () {
+      return ['running', 'cancelling'].includes(this.runStatus)
+    },
     ...mapState('spinsys', ['euler', 'spins', 'interactions', 'spinGroups']),
     ...mapState('pulseseq', [
       'increment', 'emrs', 'sections', 'sequence', 'name'
@@ -41,6 +74,20 @@ export default {
     ...mapState('SimSettings', [
       'sample', 'simulation', 'hardware'
     ])
+  },
+  async mounted () {
+    if (!window.dnpsoupDesktop) return
+    this.removeLogListener = window.dnpsoupDesktop.onSimulationLog(this.appendRunLog)
+    try {
+      const { executable, bundledExecutable } = await window.dnpsoupDesktop.getExecutable()
+      this.executable = executable
+      this.bundledExecutable = bundledExecutable
+    } catch (error) {
+      this.runError = error.message
+    }
+  },
+  beforeDestroy () {
+    if (this.removeLogListener) this.removeLogListener()
   },
   methods: {
     ...mapActions('spinsys', [
@@ -574,20 +621,15 @@ export default {
     },
     async saveToFileClicked () {
       try {
-        const content = this.prepareOutput()
-        const { filePath } = await remote.dialog.showSaveDialog(remote.getCurrentWindow(), {})
-        if (!filePath) return
-        await fs.promises.writeFile(filePath, content)
+        await window.dnpsoupDesktop.saveConfiguration(this.prepareOutput())
       } catch (err) {
         alert(err.message)
       }
     },
     async loadFromFileClicked () {
       try {
-        const { filePaths } = await remote.dialog.showOpenDialog(remote.getCurrentWindow(), {})
-        const [filepath] = filePaths
-        if (!filepath) return
-        this.prepareInput(await fs.promises.readFile(filepath, 'utf8'))
+        const content = await window.dnpsoupDesktop.openConfiguration()
+        if (content !== null) this.prepareInput(content)
       } catch (err) {
         alert(err.message)
       }
@@ -600,8 +642,72 @@ export default {
       this.resetPulseseq()
       this.resetSimSettings()
     },
-    runClicked () {
-      console.log('Not Implemented Yet.')
+    appendRunLog (text) {
+      this.runLog = (this.runLog + text).slice(-48 * 1024)
+    },
+    async chooseExecutable () {
+      this.choosingExecutable = true
+      this.runError = ''
+      try {
+        const executable = await window.dnpsoupDesktop.chooseExecutable()
+        if (executable) this.executable = executable
+        return executable
+      } catch (error) {
+        this.runError = error.message
+      } finally {
+        this.choosingExecutable = false
+      }
+    },
+    async useBundledExecutable () {
+      this.choosingExecutable = true
+      this.runError = ''
+      try {
+        this.executable = await window.dnpsoupDesktop.useBundledExecutable()
+      } catch (error) {
+        this.runError = error.message
+      } finally {
+        this.choosingExecutable = false
+      }
+    },
+    async runClicked () {
+      if (this.runActive || this.choosingExecutable) return
+      this.runError = ''
+      this.runLog = ''
+      this.runStatus = ''
+      this.resultPath = ''
+      try {
+        const task = this.simulation.task.name
+        if (!task || task === 'Default') {
+          throw new Error('Choose a simulation task under Settings → Task Settings. Select Intensity for a quick check.')
+        }
+        const input = this.prepareOutput()
+        if (!this.executable && !await this.chooseExecutable()) return
+        this.runStatus = 'running'
+        const run = await window.dnpsoupDesktop.runSimulation(input)
+        this.runStatus = run.status
+        this.resultPath = run.resultPath || ''
+        this.runError = run.error || ''
+      } catch (error) {
+        this.runStatus = 'failed'
+        this.runError = error.message
+      }
+    },
+    async cancelRun () {
+      if (this.runStatus !== 'running') return
+      this.runStatus = 'cancelling'
+      try {
+        await window.dnpsoupDesktop.cancelSimulation()
+      } catch (error) {
+        if (this.runStatus === 'cancelling') this.runStatus = 'running'
+        this.runError = error.message
+      }
+    },
+    async showResult () {
+      try {
+        await window.dnpsoupDesktop.showResult()
+      } catch (error) {
+        this.runError = error.message
+      }
     }
   }
 }
@@ -610,6 +716,20 @@ export default {
 <style scoped>
   #control-area {
     margin: 2px;
-    /* border: 1px solid #aaa; */
+  }
+
+  .simulation-path {
+    overflow-wrap: anywhere;
+  }
+
+  .simulation-log {
+    max-height: 10rem;
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+
+  .simulation-error {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
   }
 </style>
