@@ -1,4 +1,4 @@
-# dnpsoup_gui [In Development]
+# dnpsoup_gui
 
 > A graphical interface for preparing and running [DNP](https://en.wikipedia.org/wiki/Dynamic_nuclear_polarization) simulations.
 
