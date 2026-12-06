@@ -5,6 +5,7 @@ import { runSimulation } from './simulation-runner'
 
 export function registerSimulationHandlers (getWindow) {
   const userData = app.getPath('userData')
+  const runsDirectory = path.join(userData, 'simulation-runs')
   const executableSetting = path.join(userData, 'simulation-executable.txt')
   const executableName = process.platform === 'win32' ? 'dnpsoup_exec.exe' : 'dnpsoup_exec'
   const bundledPath = path.join(process.resourcesPath, 'dnpsoup', executableName)
@@ -75,13 +76,12 @@ export function registerSimulationHandlers (getWindow) {
     const run = runSimulation({
       executable,
       input,
-      runsDirectory: path.join(userData, 'simulation-runs'),
+      runsDirectory,
       onLog: text => {
         if (!sender.isDestroyed()) sender.send('simulation:log', text)
       }
     })
     activeRun = run
-    lastResult = null
     const cancel = () => run.cancel()
     sender.once('destroyed', cancel)
     try {
@@ -99,6 +99,29 @@ export function registerSimulationHandlers (getWindow) {
   })
   handle('simulation:show-result', () => {
     if (lastResult) shell.showItemInFolder(lastResult)
+  })
+  async function readResult (resultPath) {
+    const text = await fs.readFile(resultPath, 'utf8')
+    const directory = path.dirname(resultPath)
+    let settings
+    if (path.dirname(directory) === runsDirectory && path.basename(resultPath) === 'simulation.result') {
+      try {
+        const input = await fs.readFile(path.join(directory, 'input.json'), 'utf8')
+        settings = JSON.parse(input).settings
+      } catch (error) {
+        if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error
+      }
+    }
+    return { path: resultPath, text, settings }
+  }
+  handle('simulation:read-result', () => lastResult ? readResult(lastResult) : null)
+  handle('simulation:open-result', async (event, value, window) => {
+    const { filePaths } = await dialog.showOpenDialog(window, {
+      title: 'Open a DNPSoup result',
+      properties: ['openFile'],
+      filters: [{ name: 'DNPSoup results', extensions: ['result', 'log', 'txt'] }]
+    })
+    return filePaths[0] ? readResult(filePaths[0]) : null
   })
   app.on('before-quit', () => {
     if (activeRun) activeRun.cancel()

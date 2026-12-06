@@ -687,6 +687,7 @@ export default {
         this.runStatus = run.status
         this.resultPath = run.resultPath || ''
         this.runError = run.error || ''
+        if (this.resultPath) this.$emit('result-ready', this.resultPath)
       } catch (error) {
         this.runStatus = 'failed'
         this.runError = error.message

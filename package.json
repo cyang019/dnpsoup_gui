@@ -12,7 +12,7 @@
     "build:clean": "cross-env BUILD_TARGET=clean node .electron-vue/build.js",
     "build:web": "cross-env BUILD_TARGET=web node --openssl-legacy-provider .electron-vue/build.js",
     "dev": "node --openssl-legacy-provider .electron-vue/dev-runner.js",
-    "test": "node tests/simulation-config.test.js && node tests/simulation-runner.test.js",
+    "test": "node tests/simulation-config.test.js && node tests/simulation-runner.test.js && node tests/results.test.js",
     "lint": "eslint --ext .js,.vue -f ./node_modules/eslint-friendly-formatter src",
     "lint:fix": "eslint --ext .js,.vue -f ./node_modules/eslint-friendly-formatter --fix src",
     "pack": "npm run pack:main && npm run pack:renderer",

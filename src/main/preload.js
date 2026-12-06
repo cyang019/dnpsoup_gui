@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('dnpsoupDesktop', {
   runSimulation: input => ipcRenderer.invoke('simulation:run', input),
   cancelSimulation: () => ipcRenderer.invoke('simulation:cancel'),
   showResult: () => ipcRenderer.invoke('simulation:show-result'),
+  readResult: () => ipcRenderer.invoke('simulation:read-result'),
+  openResult: () => ipcRenderer.invoke('simulation:open-result'),
   onSimulationLog: callback => {
     const onLog = (event, text) => callback(text)
     ipcRenderer.on('simulation:log', onLog)

@@ -14,8 +14,7 @@
       </li>
     </ul>   
     <keep-alive>
-      <component v-bind:is="currentPanelComponent">
-      </component>
+      <component :is="currentPanelComponent" v-bind="panelProps"/>
     </keep-alive>
     <div class="flex-fill"></div>
   </div>
@@ -26,13 +25,18 @@ import { mapActions } from 'vuex'
 import SpinsysPanel from './WorkingArea/SpinsysPanel.vue'
 import PulseseqPanel from './WorkingArea/PulseseqPanel.vue'
 import SettingsPanel from './WorkingArea/SettingsPanel.vue'
+import ResultsPanel from './WorkingArea/ResultsPanel.vue'
 
 export default {
   name: 'working-area',
+  props: {
+    latestResult: { type: String, default: '' }
+  },
   components: {
     SpinsysPanel,
     PulseseqPanel,
-    SettingsPanel
+    SettingsPanel,
+    ResultsPanel
   },
   data () {
     return {
@@ -40,24 +44,34 @@ export default {
       panels: [
         'Spinsys',
         'Pulseseq',
-        'Settings'
+        'Settings',
+        'Results'
       ],
       panelNames: {
         'Spinsys': 'Spin System',
         'Pulseseq': 'Pulse Sequence',
-        'Settings': 'Settings'
+        'Settings': 'Settings',
+        'Results': 'Results'
       }
     }
   },
   computed: {
     currentPanelComponent () {
       return this.currentPanel.toLowerCase() + '-panel'
+    },
+    panelProps () {
+      return this.currentPanel === 'Results' ? { latestResult: this.latestResult } : {}
     }
   },
   methods: {
     ...mapActions('spinsys', ['resetSpinsys']),
     ...mapActions('pulseseq', ['resetPulseseq']),
     ...mapActions('SimSettings', ['resetSimSettings'])
+  },
+  watch: {
+    latestResult () {
+      this.currentPanel = 'Results'
+    }
   },
   mounted () {
     this.resetSpinsys()

@@ -50,6 +50,8 @@ choose a task under **Settings → Task Settings**, then click **Run**. Select
 **Intensity** for a quick check of a spin system with an empty pulse sequence.
 Use **Cancel Run** to stop a simulation or **Show in Folder** to find the
 completed result and the JSON input used for that run.
+After a successful run, the **Results** tab opens with the value or plot.
+Use **Open Result File** there to view a result from a previous run.
 
 For a development build or a custom simulator, click **Choose Executable** and
 select your local `dnpsoup_exec`. The app remembers the selection. In a package

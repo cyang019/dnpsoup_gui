@@ -140,6 +140,8 @@ test('Run uses the Save snapshot and displays the reported result', async () => 
   editor.populatePulseseq(pulseSequence())
   const input = editor.prepareOutput()
   const calls = []
+  let publishedResult
+  editor.$on('result-ready', resultPath => { publishedResult = resultPath })
   ipcRenderer.invoke = async (...args) => {
     calls.push(args)
     if (args[0] === 'simulation:choose-executable') return '/local/dnpsoup_exec'
@@ -152,6 +154,7 @@ test('Run uses the Save snapshot and displays the reported result', async () => 
   assert.equal(editor.runStatus, 'completed')
   assert.equal(editor.runLog, 'Intensity complete\n')
   assert.equal(editor.resultPath, '/run/simulation.result')
+  assert.equal(publishedResult, '/run/simulation.result')
 })
 
 test('Run asks the user to choose a task without launching the simulator', async () => {
