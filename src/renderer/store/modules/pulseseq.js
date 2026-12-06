@@ -45,7 +45,15 @@ const mutations = {
         state.emrs.push(updatedEmr)
       } else { // 'edit'
         if (emr.hasOwnProperty('index')) {
+          const previous = state.emrs[emr.index]
           state.emrs.splice(emr.index, 1, updatedEmr)
+          if (previous && previous.name !== updatedEmr.name) {
+            for (const section of state.sections) {
+              if (section.type === 'Pulse' || section.type === 'Chirp') {
+                section.names = section.names.map(name => name === previous.name ? updatedEmr.name : name)
+              }
+            }
+          }
         } else { // otherwise derive index from name
           const index = state.emrs.findIndex(tmpEmr => tmpEmr.name === emr.name)
           if (index !== -1) { // if it was actually in the list
@@ -68,13 +76,23 @@ const mutations = {
   newSection: (state, section) => state.sections.push(section),
   removeSectionByName: (state, name) => {
     state.sections = state.sections.filter(section => section.name !== name)
+    state.sequence = state.sequence.filter(sectionName => sectionName !== name)
   },
-  updateSection: (state, section) => {
-    const index = state.sections.findIndex(tmpSection => tmpSection.name === section.name)
+  updateSection: (state, { previousName, ...section }) => {
+    const index = state.sections.findIndex(tmpSection => tmpSection.name === (previousName || section.name))
     if (index !== -1) {
       state.sections.splice(index, 1, section)
     } else {
       state.sections.push(section)
+    }
+    if (previousName && previousName !== section.name) {
+      const rename = name => name === previousName ? section.name : name
+      state.sequence = state.sequence.map(rename)
+      for (const parent of state.sections) {
+        if (parent.type === 'Section') {
+          parent.names = parent.names.map(rename)
+        }
+      }
     }
   },
 
@@ -103,7 +121,12 @@ const actions = {
   addEmr ({ commit }, emr) {
     commit('newEmr', emr)
   },
-  deleteEmrByName ({ commit }, name) {
+  deleteEmrByName ({ state, commit }, name) {
+    const section = state.sections.find(section =>
+      (section.type === 'Pulse' || section.type === 'Chirp') && section.names.includes(name))
+    if (section) {
+      throw new Error(`EMR component [${name}] is used by section [${section.name}].`)
+    }
     commit('removeEmrByName', name)
   },
   updateEmr ({ commit }, emr) {
@@ -112,7 +135,12 @@ const actions = {
   addSection ({ commit }, section) {
     commit('newSection', section)
   },
-  deleteSectionByName ({ commit }, name) {
+  deleteSectionByName ({ state, commit }, name) {
+    const parent = state.sections.find(section =>
+      section.name !== name && section.type === 'Section' && section.names.includes(name))
+    if (parent) {
+      throw new Error(`Section [${name}] is used by section [${parent.name}].`)
+    }
     commit('removeSectionByName', name)
   },
   updateSection ({ commit }, section) {

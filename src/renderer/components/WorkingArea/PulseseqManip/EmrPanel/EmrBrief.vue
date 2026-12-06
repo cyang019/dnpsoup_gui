@@ -23,7 +23,7 @@
                 <i class='fas fa-pen'></i>
               </div>
               <div class="col-2 order-2 btn-emr" 
-                @click="deleteEmrByName(emr.name)"
+                @click="deleteClicked"
               >
                 <i class='far fa-trash-alt'></i>
               </div>
@@ -70,6 +70,13 @@ export default {
     ...mapActions('pulseseq', ['deleteEmrByName', 'updateEmr']),
     initEdit () {
       this.editing = true
+    },
+    async deleteClicked () {
+      try {
+        await this.deleteEmrByName(this.emr.name)
+      } catch (err) {
+        alert(err.message)
+      }
     },
     decode (str) {
       return decode(str)

@@ -197,7 +197,7 @@ export default {
         this.nameError = 'EMR name cannot be empty.'
         success = false
       }
-      if (this.purpose === 'add') {
+      if (this.purpose === 'add' || this.tempEmr.name !== this.emr.name) {
         let index = this.emrs.findIndex(elem => elem.name === this.tempEmr.name)
         if (index !== -1) {
           this.nameError = this.tempEmr.name + ' already exists.'

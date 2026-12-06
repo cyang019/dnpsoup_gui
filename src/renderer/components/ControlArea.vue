@@ -162,7 +162,7 @@ export default {
           let tempChannel = {
             frequency: parseFloat(channel.frequency),
             phase: parseFloat(channel.phase),
-            offset: parseFloat(channel.offset)
+            offset: channel.offset == null ? 0 : parseFloat(channel.offset)
           }
           emrContent[channel.spinType] = tempChannel
         }
@@ -296,6 +296,7 @@ export default {
     prepareOutput () {
       const spinsysStr = this.prepareSpinsysOutput()
       const pulseseqStr = this.preparePulseseqOutput()
+      this.validatePulseReferences(pulseseqStr)
       const settingsStr = this.prepareSettingsOutput()
       let result = {
         spinsys: spinsysStr,
@@ -309,12 +310,58 @@ export default {
       let spinsys = configurations['spinsys']
       let pulseseq = configurations['pulseseq']
       let settings = configurations['settings']
+      this.validatePulseReferences(pulseseq)
       this.populateSpinsys(spinsys)
       this.populatePulseseq(pulseseq)
       this.populateSettings(settings)
       this.setSpinsysLoaded(true)
       this.setPulseseqLoaded(true)
       this.setSimLoaded(true)
+    },
+    validatePulseReferences (pulseseq) {
+      if (!pulseseq || typeof pulseseq !== 'object' || Array.isArray(pulseseq)) {
+        throw new Error('The input needs a pulse sequence.')
+      }
+      const { components, sections = {}, sequence = [] } = pulseseq
+      const hasName = (entries, name) => Object.prototype.hasOwnProperty.call(entries, name)
+      const visiting = new Set()
+      const visited = new Set()
+      const visit = name => {
+        if (visited.has(name)) return
+        if (visiting.has(name)) {
+          throw new Error(`Cycle in pulse sequence at section [${name}].`)
+        }
+        visiting.add(name)
+        const section = sections[name]
+        const names = section.names || []
+        const type = section.type.toLowerCase()
+        if (type === 'section') {
+          if (names.length === 0 && section.size > 0) {
+            throw new Error(`Section [${name}] has no members.`)
+          }
+          for (const member of names) {
+            if (!hasName(sections, member)) {
+              throw new Error(`Section [${name}] references unknown section [${member}].`)
+            }
+            visit(member)
+          }
+        } else if (['pulse', 'chirp', 'chirppulse', 'chirp-pulse'].includes(type)) {
+          if (names.length === 0) {
+            throw new Error(`Section [${name}] is missing its EMR component.`)
+          }
+          if (!hasName(components || {}, names[0])) {
+            throw new Error(`Section [${name}] references unknown EMR component [${names[0]}].`)
+          }
+        }
+        visiting.delete(name)
+        visited.add(name)
+      }
+      for (const name of sequence) {
+        if (!hasName(sections, name)) {
+          throw new Error(`Sequence references unknown section [${name}].`)
+        }
+      }
+      Object.keys(sections).forEach(visit)
     },
     populateSpinsys (spinsys) {
       this.resetSpinsys()
@@ -386,17 +433,20 @@ export default {
       } else {
         this.setName('Default')
       }
-      this.setIncrement(parseFloat(pulseseq.increment))
+      if (pulseseq.hasOwnProperty('increment')) {
+        this.setIncrement(parseFloat(pulseseq.increment))
+      }
       for (const compName in pulseseq.components) {
         let tempEmr = {
           name: compName,
           channels: []
         }
         for (const channelName in pulseseq.components[compName]) {
+          const channel = pulseseq.components[compName][channelName]
           let tempChannel = {
-            frequency: parseFloat(pulseseq.components[compName][channelName].frequency),
-            offset: parseFloat(pulseseq.components[compName][channelName].offset),
-            phase: parseFloat(pulseseq.components[compName][channelName].phase),
+            frequency: parseFloat(channel.frequency),
+            offset: channel.offset == null ? 0 : parseFloat(channel.offset),
+            phase: parseFloat(channel.phase),
             spinType: channelName
           }
           tempEmr.channels.push(tempChannel)
@@ -406,13 +456,21 @@ export default {
       for (const secName in pulseseq.sections) {
         let tempSection = Object.assign({}, pulseseq.sections[secName])
         tempSection['name'] = secName
-        if (tempSection.type === 'Chirp' && tempSection.hasOwnProperty('span')) {
-          tempSection['span'] = parseFloat(tempSection['span'])
-          tempSection['spinType'] = tempSection['spin type']
+        tempSection.names = Object.assign([], tempSection.names)
+        const type = tempSection.type.toLowerCase()
+        if (['chirp', 'chirppulse', 'chirp-pulse'].includes(type)) {
+          tempSection.type = 'Chirp'
+          tempSection.span = parseFloat(tempSection.span)
+          tempSection.spinType = tempSection['spin type']
+        } else if (type === 'section') {
+          tempSection.type = 'Section'
+          tempSection.phase0 = Object.assign({ reset: false, seed: 0 }, tempSection.phase0)
+        } else if (type === 'pulse' || type === 'delay') {
+          tempSection.type = type === 'pulse' ? 'Pulse' : 'Delay'
         }
         this.addSection(Object.assign({}, tempSection))
       }
-      for (const subseq of pulseseq.sequence) {
+      for (const subseq of pulseseq.sequence || []) {
         this.addSectionToSequence(subseq)
       }
     },
@@ -491,7 +549,7 @@ export default {
           this.setScanRange2End(parseFloat(settings['task details'].range2.end))
           this.setScanRange2Step(parseFloat(settings['task details'].range2.step))
           if (settings['task details'].hasOwnProperty('spin2')) {
-            this.setScanSpin(settings['task details'].spin2)
+            this.setScanSpin2(settings['task details'].spin2)
           }
           break
         case 'BuildUp': case 'PowderBuildUp': case 'PowderBuildUpEnhancement':
@@ -514,49 +572,25 @@ export default {
         this.setEmrRangeStep(parseFloat(settings['emr range'].step))
       }
     },
-    saveToFileClicked () {
-      let content = this.prepareOutput()
-      remote.dialog.showSaveDialog(
-        remote.getCurrentWindow(),
-        {}
-      ).then(result => {
-        let filename = result.filePath
-        if (filename === undefined) {
-          // nothing created
-          console.log('saveToFile canceled...')
-          return
-        } else if (filename === '') {
-          console.log('saveToFile got empty filename, do nothing...')
-          return
-        }
-        fs.writeFile(filename, content, (err) => {
-          if (err) {
-            console.log('an error ocurred with file creation ' + err.message)
-          }
-        })
-      }).catch(err => {
-        alert(err)
-      })
+    async saveToFileClicked () {
+      try {
+        const content = this.prepareOutput()
+        const { filePath } = await remote.dialog.showSaveDialog(remote.getCurrentWindow(), {})
+        if (!filePath) return
+        await fs.promises.writeFile(filePath, content)
+      } catch (err) {
+        alert(err.message)
+      }
     },
-    loadFromFileClicked () {
-      remote.dialog.showOpenDialog(
-        remote.getCurrentWindow(),
-        {}
-      ).then(
-        result => {
-          let filepath = result.filePaths[0]
-          if (filepath === undefined) {
-            console.log('loadFromFile canceled...')
-            return
-          }
-          fs.readFile(filepath, (err, data) => {
-            if (err) {
-              console.log(err)
-            }
-            this.prepareInput(data)
-          })
-        }
-      )
+    async loadFromFileClicked () {
+      try {
+        const { filePaths } = await remote.dialog.showOpenDialog(remote.getCurrentWindow(), {})
+        const [filepath] = filePaths
+        if (!filepath) return
+        this.prepareInput(await fs.promises.readFile(filepath, 'utf8'))
+      } catch (err) {
+        alert(err.message)
+      }
     },
     resetClicked () {
       this.setSpinsysLoaded(false)

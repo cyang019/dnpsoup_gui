@@ -43,7 +43,6 @@
     v-bind:section="section"
     v-bind:purpose="'edit'"
     v-on:edit-section-finish="editing=false"
-    v-on:edit-section-delete="deleteSectionByName"
   >
   </edit-section>
 </template>
@@ -98,9 +97,12 @@ export default {
       this.copySection(this.section)
       this.editing = true
     },
-    deleteClicked () {
-      this.editing = false
-      this.deleteSectionByName(this.section.name)
+    async deleteClicked () {
+      try {
+        await this.deleteSectionByName(this.section.name)
+      } catch (err) {
+        alert(err.message)
+      }
     },
     copySection (section) {
       this.tempSection.name = section.name.slice(0, section.name.length)
