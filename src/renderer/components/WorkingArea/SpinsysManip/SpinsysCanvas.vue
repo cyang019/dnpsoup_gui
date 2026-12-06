@@ -1,6 +1,6 @@
 <template>
   <div id='spinsys-canvas'>
-    <div :ref="chart.uuid" class="plot-area"></div>
+    <div ref="plot" class="plot-area" role="group" aria-label="Interactive spin geometry plot"></div>
   </div>
 </template>
 
@@ -16,8 +16,7 @@ export default {
   data () {
     return {
       chart: {
-        uuid: '123',
-        traces: [this.genDefaultTrace()],
+        traces: [],
         layout: this.genDefaultLayout()
       }
     }
@@ -26,9 +25,10 @@ export default {
     genDefaultLayout () {
       return {
         autosize: true,
+        paper_bgcolor: '#f5f8fd',
         showlegend: false,
         font: {
-          family: 'Courier New, monospace',
+          family: 'system-ui, sans-serif',
           size: 12
         },
         margin: {
@@ -61,16 +61,22 @@ export default {
             }
           },
           xaxis: {
+            title: 'X (Å)',
+            backgroundcolor: '#f5f8fd',
             type: 'linear',
             zeroline: true,
             range: [-1, 1]
           },
           yaxis: {
+            title: 'Y (Å)',
+            backgroundcolor: '#f5f8fd',
             type: 'linear',
             zeroline: true,
             range: [-1, 1]
           },
           zaxis: {
+            title: 'Z (Å)',
+            backgroundcolor: '#f5f8fd',
             type: 'linear',
             zeroline: true,
             range: [-1, 1]
@@ -78,25 +84,12 @@ export default {
         }
       }
     },
-    genDefaultTrace () {
-      return {
-        x: [0.0],
-        y: [0.0],
-        z: [0.0],
-        mode: 'markers',
-        type: 'scatter3d',
-        marker: {
-          color: 'rgb(15, 0, 0)',
-          size: 1
-        }
-      }
-    },
     deriveSpinTypeColor (spinType) {
       switch (spinType) {
         case 'e':
-          return 'rgb(0,255,0)'
+          return '#245abb'
         case 'H1':
-          return 'rgb(200,200,255)'
+          return '#bf6c32'
         case 'H':
           return 'rgb(200,200,255)'
         case 'BulkH': case 'HBulk':
@@ -138,7 +131,7 @@ export default {
         trace.x.push(parseFloat(spin.x))
         trace.y.push(parseFloat(spin.y))
         trace.z.push(parseFloat(spin.z))
-        trace.text.push(spin.id)
+        trace.text.push(`#${spin.id} · ${spin.spinType}`)
         if (spin.spinType === 'BulkH' || spin.spinType === 'HBulk') {
           sizes.push(40)
         } else {
@@ -175,6 +168,7 @@ export default {
           const id2 = interaction.entries.id2
           const spin1 = this.spins.find(spin => spin.id === id1)
           const spin2 = this.spins.find(spin => spin.id === id2)
+          if (!spin1 || !spin2) continue
           trace.x.push(spin1.x)
           trace.x.push(spin2.x)
           trace.y.push(spin1.y)
@@ -182,23 +176,9 @@ export default {
           trace.z.push(spin1.z)
           trace.z.push(spin2.z)
           traces.push(trace)
-        } else if (interaction.name === 'shielding') {
-
         }
       }
 
-      return traces
-    },
-    genTraces () {
-      let traces = [this.genDefaultTrace()]
-      let spinTraces = this.genSpinTraces()
-      let interactionTraces = this.genInteractionTraces()
-      if (spinTraces.length > 0) {
-        traces = traces.concat(spinTraces)
-      }
-      if (interactionTraces.length > 0) {
-        traces = traces.concat(interactionTraces)
-      }
       return traces
     },
     updateChartRanges () {
@@ -240,53 +220,37 @@ export default {
       this.chart.layout.scene.xaxis.range = [xmin, xmax]
       this.chart.layout.scene.yaxis.range = [ymin, ymax]
       this.chart.layout.scene.zaxis.range = [zmin, zmax]
+    },
+    refreshPlot () {
+      this.chart.traces = this.genSpinTraces().concat(this.genInteractionTraces())
+      this.updateChartRanges()
+      plotly.react(this.$refs.plot, this.chart.traces, this.chart.layout, { displaylogo: false, responsive: true })
     }
   },
   mounted () {
-    plotly.plot(
-      this.$refs[this.chart.uuid],
-      this.chart.traces,
-      this.chart.layout,
-      {displaylogo: false})
+    this.refreshPlot()
   },
-
+  activated () {
+    this.$nextTick(() => {
+      if (this.$refs.plot && this.$refs.plot.data) plotly.Plots.resize(this.$refs.plot)
+    })
+  },
+  beforeDestroy () {
+    if (this.$refs.plot) plotly.purge(this.$refs.plot)
+  },
   watch: {
-    chart: {
-      handler: function () {
-        plotly.react(
-          this.$refs[this.chart.uuid],
-          this.chart.traces,
-          this.chart.layout,
-          {displaylogo: false}
-        )
-      },
-      deep: true
-    },
     interactions: {
-      handler: function () {
-        this.chart.traces = this.genTraces()
-        this.updateChartRanges()
-      },
+      handler: 'refreshPlot',
       deep: true
     },
-    spins: {
-      handler: function () {
-        this.chart.traces = this.genTraces()
-        this.updateChartRanges()
-      }
-    }
+    spins: 'refreshPlot'
   }
 }
 </script>
 
 <style scoped>
-  #spinsys-canvas {
-    border: 1px solid #ccc;
-    margin: 2px;
-  }
-
-  .plot-area {
-    height: 95%;
-    width: 95%;
-  }
+.plot-area {
+  width: 100%;
+  height: clamp(295px, 48vh, 405px);
+}
 </style>

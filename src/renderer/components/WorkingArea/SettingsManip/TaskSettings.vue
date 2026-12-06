@@ -1,17 +1,19 @@
 <template>
   <div class="card">
     <div class="card-header">
-      <span>task settings</span>
+      <span>Task settings</span>
     </div>
     <div class="card-body">
       <div class="d-flex flex-column">
-        <div class="d-flex flex-wrap mb-2">
+        <div class="task-picker" role="group" aria-label="Simulation task">
           <button v-for="(option, index) in taskCandidates" 
             :key="index"
             @click="taskNameSelected(option)"
-            class="task-quick-btn badge badge-light mr-1 my-1 badge-default-btn"
+            class="task-quick-btn badge"
+            :class="{ 'task-selected': stateTaskName === option }"
+            :aria-pressed="stateTaskName === option"
           >
-            {{option}}
+            {{ taskLabel(option) }}
           </button>
         </div>
         <div class="d-flex flex-column">
@@ -20,7 +22,7 @@
             <span
               class="bg-light m-1 px-2 py-1"
             >
-              {{ stateTaskName === 'Default' ? 'Choose a task' : stateTaskName }}
+              {{ stateTaskName === 'Default' ? 'Choose a task' : taskLabel(stateTaskName) }}
             </span>
           </div>
 
@@ -34,6 +36,7 @@
 
 <script>
 import { mapState, mapActions } from 'vuex'
+import { taskLabel } from '../../../results'
 import DefaultForm from './TaskForms/DefaultForm'
 import BuildUpForm from './TaskForms/BuildUpForm'
 import EigenValuesForm from './TaskForms/EigenValuesForm'
@@ -80,6 +83,7 @@ export default {
     }
   },
   methods: {
+    taskLabel,
     ...mapActions('SimSettings', ['setTaskName']),
 
     init () {
@@ -109,7 +113,16 @@ export default {
 </script>
 
 <style scoped>
-  .task-quick-btn {
-    min-width: 6rem;
-  }
+.task-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-bottom: .4rem;
+}
+
+#home button.task-selected {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
 </style>

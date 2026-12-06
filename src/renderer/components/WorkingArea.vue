@@ -1,23 +1,32 @@
 <template>
-  <div id="working-area" 
-    class="mx-2 border-top border-left d-flex flex-column flex-fill p-1"
-  >
-    <ul class="nav nav-tabs" id="myTab" role="tablist">
-      <li class="nav-item"
-        v-for="panel in panels"
-        v-bind:key="panel"
+  <section id="working-area" class="editor-surface">
+    <div class="workspace-tabs" role="tablist" aria-label="Simulation workspace">
+      <button
+        v-for="(panel, index) in panels"
+        :id="`tab-${panel}`"
+        :key="panel"
+        ref="tabButtons"
+        type="button"
+        role="tab"
+        class="nav-item workspace-tab"
+        :class="{ 'is-selected': currentPanel === panel }"
+        :aria-selected="currentPanel === panel"
+        :aria-controls="currentPanel === panel ? 'workspace-panel' : null"
+        :tabindex="currentPanel === panel ? 0 : -1"
         @click="currentPanel = panel"
+        @keydown="navigateTabs($event, index)"
       >
-        <div :class="['nav-link', { 'active': currentPanel === panel }]">
-          <span>{{panelNames[panel]}}</span>
-        </div>
-      </li>
-    </ul>   
-    <keep-alive>
-      <component :is="currentPanelComponent" v-bind="panelProps"/>
-    </keep-alive>
-    <div class="flex-fill"></div>
-  </div>
+        <i :class="panelIcons[panel]" aria-hidden="true"></i>
+        {{ panelNames[panel] }}
+      </button>
+    </div>
+    <div id="workspace-panel" class="editor-content" role="tabpanel" :aria-labelledby="`tab-${currentPanel}`">
+      <h1>{{ panelNames[currentPanel] }}</h1>
+      <keep-alive>
+        <component :is="currentPanelComponent" v-bind="panelProps"/>
+      </keep-alive>
+    </div>
+  </section>
 </template>
 
 <script>
@@ -52,6 +61,12 @@ export default {
         'Pulseseq': 'Pulse Sequence',
         'Settings': 'Settings',
         'Results': 'Results'
+      },
+      panelIcons: {
+        Spinsys: 'fas fa-atom',
+        Pulseseq: 'fas fa-wave-square',
+        Settings: 'fas fa-sliders-h',
+        Results: 'fas fa-chart-line'
       }
     }
   },
@@ -66,11 +81,28 @@ export default {
   methods: {
     ...mapActions('spinsys', ['resetSpinsys']),
     ...mapActions('pulseseq', ['resetPulseseq']),
-    ...mapActions('SimSettings', ['resetSimSettings'])
+    ...mapActions('SimSettings', ['resetSimSettings']),
+    navigateTabs (event, index) {
+      const count = this.panels.length
+      const positions = {
+        ArrowLeft: (index + count - 1) % count,
+        ArrowRight: (index + 1) % count,
+        Home: 0,
+        End: count - 1
+      }
+      const next = positions[event.key]
+      if (!Number.isInteger(next)) return
+      event.preventDefault()
+      this.currentPanel = this.panels[next]
+      this.$nextTick(() => this.$refs.tabButtons[next].focus())
+    }
   },
   watch: {
     latestResult () {
       this.currentPanel = 'Results'
+    },
+    currentPanel () {
+      this.$emit('panel-change')
     }
   },
   mounted () {
@@ -82,11 +114,66 @@ export default {
 </script>
 
 <style scoped>
-  #working-area {
-    overflow: scroll;
-  }
+.editor-surface {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(33 61 73 / 4%);
+}
 
-  .nav-tabs {
-    cursor: pointer;
+.workspace-tabs {
+  display: flex;
+  gap: .2rem;
+  overflow-x: auto;
+  padding: .35rem .7rem 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface-subtle);
+}
+
+.workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  flex-shrink: 0;
+  min-height: 42px;
+  padding: .5rem .7rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 5px 5px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.workspace-tab:hover,
+.workspace-tab.is-selected {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.workspace-tab.is-selected {
+  border-bottom-color: var(--accent);
+}
+
+.editor-content {
+  min-width: 0;
+  padding: clamp(11px, 2.25vw, 24px);
+}
+
+.editor-content h1 {
+  margin: 0 0 .85rem;
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  font-weight: 720;
+  letter-spacing: -.035em;
+}
+
+@media (max-width: 620px) {
+  .workspace-tab {
+    padding-inline: .45rem;
+  }
   }
 </style>

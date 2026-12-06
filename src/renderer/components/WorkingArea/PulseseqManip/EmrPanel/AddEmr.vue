@@ -1,7 +1,5 @@
 <template>
-  <div v-if="!adding" @click="adding=true" class="d-flex flex-row">
-    <btn-add-vertical></btn-add-vertical>
-  </div>
+  <btn-add-vertical v-if="!adding" label="Add Component" @click="adding=true"/>
   <div v-else>
     <edit-emr
       :emr="defaultEmr"

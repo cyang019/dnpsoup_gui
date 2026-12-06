@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <div class="card-header">
-      <span>sample settings</span>
+      <span>Sample settings</span>
     </div>
     <div class="card-body">
       <div class="d-flex flex-column">
@@ -282,7 +282,11 @@ export default {
 
 <style scoped>
 .card-body {
-  padding: 4px;
+  padding: .85rem;
+}
+
+.card-body .d-flex.flex-row {
+  flex-wrap: wrap;
 }
 
 .item-custom-euler {

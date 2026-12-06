@@ -4,6 +4,7 @@
       <div v-if="spins.length < 1">
         <button 
         class='btn btn-secondary btn-sm disabled'
+        disabled
         >
           <i class='far fa-plus-square'></i>
           <span> Add Interaction</span>

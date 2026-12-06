@@ -14,6 +14,11 @@ function normalize (value) {
   return String(value).toLowerCase().replace(/[\s_-]/g, '')
 }
 
+export function taskLabel (task) {
+  const type = normalize(task)
+  return Object.prototype.hasOwnProperty.call(formats, type) ? formats[type].title : task
+}
+
 function scanAxis (details, suffix, fallback) {
   const type = normalize(details['type' + suffix] || '').replace(/type$/, '')
   const names = {
@@ -47,7 +52,7 @@ function scanTrace (rows) {
   const xIndex = new Map(x.map((value, index) => [value, index]))
   const yIndex = new Map(y.map((value, index) => [value, index]))
   const colorbar = { title: 'Enhancement' }
-  const colorscale = 'Viridis'
+  const colorscale = 'Blues'
   const cells = x.length * y.length
   // A point plot keeps sparse scans from allocating a large, mostly empty grid.
   const occupied = new Set(rows.map(([a, b]) => yIndex.get(b) * x.length + xIndex.get(a)))

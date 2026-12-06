@@ -1,7 +1,7 @@
 <template>
   <div id='interactions'>
     <div v-if="interactions && interactions.length > 0">
-      <div class='d-flex flex-row-reverse flex-wrap'>
+      <div class='d-flex flex-wrap'>
         <interaction-brief
           v-for="interaction in interactions"
           :key="interaction.id"
@@ -10,8 +10,8 @@
         </interaction-brief>
       </div>
     </div>
-    <div v-else class='placeholder-text'>
-      <small>No Interactions.</small>
+    <div v-else>
+      <small class="text-muted">No interactions yet.</small>
     </div>
   </div>
 </template>
@@ -32,11 +32,7 @@ export default {
 </script>
 
 <style scoped>
-.placeholder-text {
-  text-align: right;
-}
-
 #interactions {
-  margin: 0 0 0 5px;
+  margin-top: .65rem;
 }
 </style>

@@ -1,16 +1,17 @@
 <template>
-  <div class="border border-rounded mx-1 px-1 pb-1">
-    <small class="text-secondary">Spin Groups</small>
-    <div class="d-flex flex-wrap">
+  <section class="editor-card spin-groups-card">
+    <h2>Spin groups</h2>
+    <div class="d-flex flex-wrap align-items-center">
       <div v-for="(spinIds, index) in spinGroups" :key="index">
         <spin-group 
           v-bind:spin-ids="spinIds"
           v-bind:idx="index"
         />
       </div>
-      <add-spin-group/>
+      <add-spin-group v-if="spins.length"/>
+      <small v-else class="text-muted">Add spins to create a group.</small>
     </div>
-  </div>
+  </section>
 </template>
 
 <script>
@@ -25,14 +26,13 @@ export default {
     SpinGroup
   },
   computed: {
-    ...mapState('spinsys', ['spinGroups'])
-  },
-  methods: {
-
+    ...mapState('spinsys', ['spinGroups', 'spins'])
   }
 }
 </script>
 
 <style scoped>
+.spin-groups-card { padding: .85rem; }
+.spin-groups-card h2 { margin: 0 0 .6rem; font-size: .95rem; }
 
 </style>

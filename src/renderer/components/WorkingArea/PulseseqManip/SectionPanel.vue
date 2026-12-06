@@ -1,5 +1,5 @@
 <template>
-  <div id="section-panel" class='d-flex flex-row'>
+  <div id="section-panel" class="d-flex flex-wrap align-items-start">
     <div v-for="section in sections" :key="section.name"
       class="d-flex m-0 p-0"
     >
@@ -30,7 +30,6 @@ export default {
 
 <style scoped>
 #section-panel {
-  overflow-x: scroll;
-  min-height: 100px;
+  gap: .45rem;
 }
 </style>

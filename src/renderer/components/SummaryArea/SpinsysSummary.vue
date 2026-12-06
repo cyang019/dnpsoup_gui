@@ -1,63 +1,29 @@
 <template>
-  <div id='spinsys-summary'>
-    <div>
-      <span>
-        <small class="text-muted">Spin System Summary</small>
-      </span>
-    </div>
-    <div v-if="name === ''">
-      <span>no spins</span>
-    </div>
-    <div v-else>
-      <div class='p'>
-        {{name}}
-      </div>
-      <div class='p'>
-        {{spins.length}} spin<span v-if="spins.length>1">s</span>
-      </div>
-      <div class="p">
-        {{interactions.length}} interaction<span v-if="spins.length>1">s</span>
-      </div>
-    </div>
-  </div>
+  <section class="summary-section">
+    <h3>Spin system</h3>
+    <p v-if="composition" class="summary-description">{{ composition }}</p>
+    <dl class="summary-fields">
+      <div><dt>Spins</dt><dd>{{ spins.length }}</dd></div>
+      <div><dt>Interactions</dt><dd>{{ interactions.length }}</dd></div>
+    </dl>
+  </section>
 </template>
 
 <script>
-import { mapState, mapGetters } from 'vuex'
+import { mapState } from 'vuex'
 
 export default {
   name: 'spinsys-summary',
   computed: {
-    ...mapState('spinsys', ['spins', 'interactions', 'irradiation'])
-  },
-  data () {
-    return {
-      name: this.genName()
-    }
-  },
-  methods: {
-    ...mapGetters('spinsys', ['getSpins']),
-
-    genName () {
-      let spinNames = []
-      for (let spin of this.getSpins()) {
-        const spinTemp = Object.assign({}, spin)
-        spinNames.push(spinTemp.spinType)
+    ...mapState('spinsys', ['spins', 'interactions']),
+    composition () {
+      const counts = new Map()
+      for (const spin of this.spins) {
+        const species = spin.spinType === 'H1' ? 'H' : spin.spinType
+        counts.set(species, (counts.get(species) || 0) + 1)
       }
-      return spinNames.join('-')
-    }
-  },
-  watch: {
-    spins: {
-      handler: function () {
-        this.name = this.genName()
-      },
-      deep: true
+      return Array.from(counts, ([species, count]) => count === 1 ? species : count + ' × ' + species).join(' · ')
     }
   }
 }
 </script>
-
-<style scoped>
-
-</style>

@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <div class="card-header">
-      <span>hardware settings</span>
+      <span>Hardware settings</span>
     </div>
     <div class="card-body">
       <div class="d-flex flex-column">
@@ -21,10 +21,10 @@
             v-on:input-sync-state-ok-clicked="setMagneticField"
           />
           <small class="ml-2 p text-info">
-            <span>H Freq {{fieldHFreq}} MHz (zero chemical shift)</span>
+            <span>Proton frequency {{ fieldHFreq }} MHz (zero chemical shift)</span>
           </small>
           <small class="ml-2 p text-info">
-            <span>e Freq {{fieldEFreq}} GHz (assuming isotropic g of e in vaccum)</span>
+            <span>Electron frequency {{ fieldEFreq }} GHz (isotropic g in vacuum)</span>
           </small>
         </div>
         <input-sync-state
@@ -132,12 +132,12 @@ export default {
     fieldHFreq () {
       const gyroH = 42.577478518 // MHz * T^-1
       const freq = parseFloat(this.stateB0) * gyroH
-      return freq
+      return Number(freq.toPrecision(7))
     },
     fieldEFreq () {
       const gyroEVacuum = 28.02495164 // GHz * T^-1
       const freq = parseFloat(this.stateB0) * gyroEVacuum
-      return freq
+      return Number(freq.toPrecision(7))
     }
   },
   methods: {

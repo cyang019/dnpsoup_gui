@@ -1,15 +1,5 @@
 <template>
-  <div v-if="!adding"
-    id="add-subsequence"
-    @click="adding=true"
-    class="d-flex flex-row"
-  >
-    <div class="btn btn-primary">
-      <span class="text-white">
-        <i class="fas fa-plus"></i>
-      </span>
-    </div>
-  </div>
+  <btn-add-vertical v-if="!adding" label="Add to Sequence" :disabled="!sections.length" @click="adding=true"/>
   <div v-else class="d-flex flex-row">
     <select 
       class="dropdown-toggle mr-2"
@@ -32,9 +22,7 @@
       </option>
     </select>
     <div>
-      <span @click="adding=false">
-        <i class="fas fa-times"></i>
-      </span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" @click="adding=false">Cancel</button>
     </div>
   </div>
 </template>
@@ -68,10 +56,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-#add-subsequence {
-  padding: 0;
-  margin: 0;
-}
-</style>

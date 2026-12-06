@@ -1,49 +1,72 @@
 <template>
-  <div id="control-area" class="d-flex flex-column mx-2 my-1">
-    <div class="d-flex flex-wrap align-items-center justify-content-between">
-      <button class="btn btn-primary btn-md" @click="saveToFileClicked">
-        Save to File
-      </button>
-      <button class="btn btn-secondary btn-md" @click="loadFromFileClicked">
-        Load from File
-      </button>
-      <button class="btn btn-primary btn-md" @click="resetClicked">
-        Reset
-      </button>
-      <button class="btn btn-outline-secondary btn-md" :disabled="runActive || choosingExecutable"
-        @click="chooseExecutable">
-        Choose Executable
-      </button>
-      <button v-if="bundledExecutable && executable !== bundledExecutable"
-        class="btn btn-outline-secondary btn-md" :disabled="runActive || choosingExecutable"
-        @click="useBundledExecutable">
-        Use Bundled Executable
-      </button>
-      <button class="btn btn-success btn-md" :disabled="runActive || choosingExecutable" @click="runClicked">
-        Run
-      </button>
-      <button v-if="runActive" class="btn btn-outline-danger btn-md"
-        :disabled="runStatus === 'cancelling'" @click="cancelRun">
-        Cancel Run
-      </button>
-    </div>
-    <small v-if="executable" class="simulation-path text-muted">
-      {{ executable === bundledExecutable ? 'Bundled DNPSoup executable' : executable }}
-    </small>
-    <div v-if="runStatus || runError" class="simulation-details border rounded mt-2 p-2">
-      <div role="status" aria-live="polite">
-        <strong v-if="runStatus === 'running'">Running simulation…</strong>
-        <strong v-if="runStatus === 'cancelling'">Cancelling simulation…</strong>
-        <strong v-if="runStatus === 'cancelled'">Simulation cancelled.</strong>
-        <strong v-if="runStatus === 'completed'">Simulation completed.</strong>
-        <span v-if="runError" class="simulation-error text-danger">{{ runError }}</span>
+  <div id="control-area">
+    <header class="app-bar">
+      <div class="app-bar-inner">
+        <div class="app-brand">
+          <span class="brand-mark" aria-hidden="true"><i class="fas fa-atom"></i></span>
+          <span>DNPSoup</span>
+        </div>
+        <div class="file-actions" role="group" aria-label="Configuration">
+          <button class="btn btn-sm toolbar-button" @click="loadFromFileClicked">
+            <i class="far fa-folder-open" aria-hidden="true"></i> Load<span class="file-label"> from File</span>
+          </button>
+          <button class="btn btn-sm toolbar-button" @click="saveToFileClicked">
+            <i class="far fa-save" aria-hidden="true"></i> Save<span class="file-label"> to File</span>
+          </button>
+          <button class="btn btn-sm toolbar-button" @click="resetClicked">
+            <i class="fas fa-undo-alt" aria-hidden="true"></i> Reset
+          </button>
+        </div>
+        <div class="run-actions" role="group" aria-label="Simulation">
+          <button v-if="runActive" class="btn btn-sm toolbar-button"
+            :disabled="runStatus === 'cancelling'" @click="cancelRun">
+            Cancel
+          </button>
+          <button class="btn btn-sm run-button" :disabled="runActive || choosingExecutable" @click="runClicked">
+            <i :class="runActive ? 'fas fa-circle-notch fa-spin' : 'fas fa-play'" aria-hidden="true"></i>
+            {{ runActive ? 'Running…' : 'Run' }}
+          </button>
+        </div>
       </div>
-      <div v-if="resultPath" class="simulation-path">
-        {{ resultPath }}
-        <button class="btn btn-link btn-sm" @click="showResult">Show in Folder</button>
+    </header>
+
+    <slot/>
+
+    <footer class="run-footer">
+      <div class="run-footer-inner">
+        <details v-if="runLog" class="run-log-details">
+          <summary>Simulation log</summary>
+          <pre class="simulation-log" tabindex="0">{{ runLog }}</pre>
+        </details>
+        <div class="run-footer-row">
+          <div class="run-state" role="status" aria-live="polite">
+            <span class="status-dot" :class="runStatus" aria-hidden="true"></span>
+            <span v-if="runError" class="simulation-error text-danger">{{ runError }}</span>
+            <strong v-else-if="runStatus === 'running'">Running simulation</strong>
+            <strong v-else-if="runStatus === 'cancelling'">Cancelling simulation</strong>
+            <strong v-else-if="runStatus === 'cancelled'">Simulation cancelled</strong>
+            <strong v-else-if="runStatus === 'completed'">Simulation completed</strong>
+            <span v-else-if="!simulation.task.name || simulation.task.name === 'Default'">Choose a simulation task in Settings</span>
+            <span v-else>Ready</span>
+            <button v-if="resultPath" class="btn btn-sm footer-button" :title="resultPath" @click="showResult">
+              Show in Folder
+            </button>
+          </div>
+          <div class="runtime">
+            <small class="simulation-path" :title="executable">
+              {{ executable ? (executable === bundledExecutable ? 'Bundled simulator' : 'Custom simulator') : 'No simulator selected' }}
+            </small>
+            <button class="btn btn-sm footer-button" :disabled="runActive || choosingExecutable" @click="chooseExecutable">
+              Choose Executable
+            </button>
+            <button v-if="bundledExecutable && executable !== bundledExecutable"
+              class="btn btn-sm footer-button" :disabled="runActive || choosingExecutable" @click="useBundledExecutable">
+              Use Bundled
+            </button>
+          </div>
+        </div>
       </div>
-      <pre v-if="runLog" class="simulation-log mt-2 mb-0 p-2 bg-light" tabindex="0" aria-label="Simulation log">{{ runLog }}</pre>
-    </div>
+    </footer>
   </div>
 </template>
 
@@ -715,22 +738,196 @@ export default {
 </script>
 
 <style scoped>
-  #control-area {
-    margin: 2px;
+#control-area {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  overflow: hidden;
+}
+
+.app-bar {
+  background: #142b4d;
+  color: #f1f6ff;
+  border-bottom: 1px solid #2b466c;
+}
+
+.app-bar-inner,
+.run-footer-inner {
+  max-width: 1536px;
+  margin: 0 auto;
+  padding-inline: clamp(12px, 2.15vw, 30px);
+}
+
+.app-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 26px);
+  min-height: 64px;
+}
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: .65rem;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 730;
+  letter-spacing: -.035em;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #496797;
+  border-radius: 10px;
+  background: #244472;
+  color: #bbd5ff;
+  font-size: 1.1rem;
+}
+
+.file-actions,
+.run-actions {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.run-actions {
+  margin-left: auto;
+}
+
+.toolbar-button {
+  padding: .4rem .6rem;
+  color: #e3edff;
+  white-space: nowrap;
+}
+
+.toolbar-button:hover:not(:disabled) {
+  background: #274873;
+  color: #fff;
+}
+
+.toolbar-button i,
+.run-button i {
+  margin-right: .25rem;
+}
+
+.run-button {
+  min-width: 76px;
+  padding: .42rem .75rem;
+  border-color: transparent;
+  background: #abcaff;
+  color: #122d5d;
+}
+
+.run-button:hover:not(:disabled) {
+  background: #c6daff;
+  color: #122d5d;
+}
+
+.run-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.run-footer-row,
+.run-state,
+.runtime {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .55rem;
+}
+
+.run-footer-row {
+  justify-content: space-between;
+  min-height: 48px;
+  padding-block: .35rem;
+}
+
+.run-state,
+.runtime {
+  min-width: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.status-dot {
+  width: .55rem;
+  height: .55rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #889bb5;
+}
+
+.status-dot.completed { background: var(--accent); }
+.status-dot.running, .status-dot.cancelling { background: #ad6e19; }
+.status-dot.failed { background: var(--danger); }
+
+.footer-button {
+  padding: .15rem .4rem;
+  color: var(--accent);
+  font-size: .8rem;
+}
+
+.footer-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.run-log-details {
+  margin-top: .25rem;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.run-log-details summary {
+  width: fit-content;
+  padding: .2rem .3rem;
+  cursor: pointer;
+}
+
+.simulation-log {
+  max-height: 23vh;
+  margin: .25rem 0 0;
+  overflow: auto;
+  padding: .65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  font: .75rem/1.5 var(--mono);
+  white-space: pre-wrap;
+}
+
+.simulation-error {
+  max-height: 18vh;
+  overflow: auto;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 840px) {
+  .file-label {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .brand-mark {
+    width: 28px;
+    height: 28px;
   }
 
-  .simulation-path {
-    overflow-wrap: anywhere;
+  .app-brand {
+    gap: .4rem;
+    font-size: 1.1rem;
   }
 
-  .simulation-log {
-    max-height: 10rem;
-    overflow: auto;
-    white-space: pre-wrap;
+  .toolbar-button {
+    padding-inline: .4rem;
   }
-
-  .simulation-error {
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-  }
+}
 </style>

@@ -1,0 +1,150 @@
+:root {
+  --workspace: #edf3fb;
+  --surface: #fff;
+  --surface-subtle: #f5f8fd;
+  --border: #dae4f2;
+  --control-border: #c6d5ea;
+  --text: #172b49;
+  --muted: #4f6280;
+  --accent: #245abb;
+  --accent-hover: #173f91;
+  --accent-soft: #e6efff;
+  --accent-border: #b8cdf2;
+  --focus: #3470db;
+  --danger: #a63730;
+  --radius: 12px;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+html,
+body,
+#app,
+#app-main,
+#home {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--workspace);
+  color: var(--text);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+#home .text-muted,
+#home .text-secondary,
+#home .text-info {
+  color: var(--muted) !important;
+}
+
+#home .text-danger {
+  color: var(--danger) !important;
+}
+
+#home .text-success {
+  color: var(--accent) !important;
+}
+
+#home .btn {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+#home :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+#home .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+#home .btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+#home :is(.btn-secondary, .btn-outline-secondary) {
+  background: var(--surface);
+  border-color: var(--control-border);
+  color: var(--text);
+}
+
+#home :is(.btn-secondary, .btn-outline-secondary):hover:not(:disabled) {
+  background: var(--surface-subtle);
+  border-color: var(--accent-border);
+}
+
+#home :is(.card, .editor-card) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+#home .card-header {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 650;
+}
+
+#home :is(.card-title, .panel-title, .editor-card h2) {
+  font-weight: 650;
+}
+
+#home .card-body {
+  min-width: 0;
+}
+
+#home :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  max-width: 100%;
+  min-height: 32px;
+  padding: .3rem .48rem;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+#home button.badge {
+  min-height: 30px;
+  margin-bottom: .3rem;
+  padding: .35rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: .81rem;
+}
+
+#home button.badge:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+#home :is(#addspin-form, #addinteraction-form) {
+  margin-top: .75rem;
+  padding: .75rem;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  font-size: .85rem;
+}
+
+#home :is(#addspin-form, #addinteraction-form) .form-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem .4rem;
+}
+
+#home :is(#addspin-form, #addinteraction-form) :is(input[type="number"], select) {
+  width: auto;
+  min-width: 4.3rem;
+  flex-basis: 5.6rem;
+  max-width: 100%;
+}

@@ -17,9 +17,13 @@ function createWindow () {
    * Initial window options
    */
   mainWindow = new BrowserWindow({
-    height: 563,
+    height: 780,
+    minHeight: 500,
+    minWidth: 550,
     useContentSize: true,
-    width: 1000,
+    width: 1200,
+    backgroundColor: '#edf3fb',
+    title: 'DNPSoup',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

@@ -6,6 +6,8 @@ import router from './router'
 import store from './store'
 
 import 'bootstrap-css-only/css/bootstrap.min.css'
+import '../../resources/font-awesome-icons/css/all.min.css'
+import './workspace.css'
 
 Vue.http = Vue.prototype.$http = axios
 Vue.config.productionTip = false

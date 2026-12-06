@@ -1,9 +1,9 @@
 <template>
   <div>
-    <div v-if="!adding" class="btn btn-primary btn-sm" @click="adding=true">
-      <i class="fas fa-plus"></i>
-    </div>
-    <div v-else class="d-flex flex-row mt-1">
+    <button v-if="!adding" type="button" class="btn btn-outline-secondary btn-sm" @click="adding=true">
+      <i class="fas fa-plus" aria-hidden="true"></i> Add Group
+    </button>
+    <div v-else class="d-flex flex-wrap mt-1">
       <div v-for="(spin, index) in spins" :key="index">
         <check-box-spin-id
           v-bind:spinId="spin.id"

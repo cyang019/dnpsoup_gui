@@ -1,19 +1,15 @@
 <template>
-  <div id="vertical-btn-add" class="btn btn-primary d-flex flex-column">
-    <div class="flex-fill"></div>
-    <span class="text-white">
-      <i class="fas fa-plus"></i>
-    </span>
-    <div class="flex-fill"></div>
-  </div>
+  <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="disabled" @click="$emit('click')">
+    <i class="fas fa-plus" aria-hidden="true"></i> {{ label }}
+  </button>
 </template>
 
 <script>
 export default {
-  name: 'btn-add-vertical'
+  name: 'btn-add-vertical',
+  props: {
+    label: { type: String, required: true },
+    disabled: Boolean
+  }
 }
 </script>
-
-<style scoped>
-
-</style>

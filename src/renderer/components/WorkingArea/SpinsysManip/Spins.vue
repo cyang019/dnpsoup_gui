@@ -10,7 +10,7 @@
       </div>
     </div>
     <div v-else>
-      <small>No Spins.</small>
+      <small class="text-muted">No spins yet.</small>
     </div>
   </div>
 </template>
@@ -32,6 +32,6 @@ export default {
 
 <style scoped>
   #spins {
-    margin: 0 0 0 5px;
+    margin-top: .65rem;
   }
 </style>

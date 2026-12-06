@@ -6,6 +6,7 @@
         <span v-if="resultPath" class="result-file" :title="resultPath">{{ resultFilename }}</span>
       </div>
       <button class="btn btn-sm btn-outline-secondary" :disabled="loading" @click="openResult">
+        <i class="far fa-folder-open" aria-hidden="true"></i>
         Open Result File…
       </button>
     </header>
@@ -119,8 +120,8 @@ export default {
           yaxis: { title: result.yLabel, automargin: true },
           showlegend: result.traces.length > 1,
           legend: { orientation: 'h', y: -0.22 },
-          font: { family: 'system-ui, sans-serif', size: 12, color: '#24344a' },
-          colorway: ['#245eb3', '#b95022', '#257854', '#8757a5']
+          font: { family: 'system-ui, sans-serif', size: 12, color: '#172b49' },
+          colorway: ['#245abb', '#5881bc', '#b95022', '#8757a5']
         }, { responsive: true, displaylogo: false })
       } catch (error) {
         if (result === this.result) this.error = `Could not draw the result. ${error.message}`
@@ -133,7 +134,6 @@ export default {
 <style scoped>
 .results-panel {
   min-width: 0;
-  padding: 1rem .75rem;
 }
 
 .results-header {
@@ -142,27 +142,30 @@ export default {
   align-items: flex-start;
   justify-content: space-between;
   gap: .65rem 1rem;
+  padding-bottom: .85rem;
   margin-bottom: .9rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .results-heading h2 {
   margin: 0;
-  color: #24344a;
+  color: var(--text);
   font-size: 1.25rem;
 }
 
 .result-file {
-  color: #5b677a;
+  color: var(--muted);
   font-size: .85rem;
   overflow-wrap: anywhere;
 }
 
 .result-value {
-  padding: 1.15rem;
-  border: 1px solid #d7e3ef;
-  border-radius: .35rem;
-  background: #f4f8fc;
-  color: #173e70;
+  padding: 1.2rem 1.35rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-family: var(--mono);
   font-size: clamp(1.15rem, 3vw, 2rem);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -170,6 +173,6 @@ export default {
 
 .result-plot {
   width: 100%;
-  height: 340px;
+  height: clamp(280px, 50vh, 440px);
 }
 </style>
