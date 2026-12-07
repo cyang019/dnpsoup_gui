@@ -16,8 +16,8 @@
 
 <script>
 import { mapState } from 'vuex'
-import AddSpinGroup from './SpinGroupsManip/AddSpinGroup'
-import SpinGroup from './SpinGroupsManip/SpinGroup'
+import AddSpinGroup from './SpinGroupsManip/AddSpinGroup.vue'
+import SpinGroup from './SpinGroupsManip/SpinGroup.vue'
 
 export default {
   name: 'spin-groups',

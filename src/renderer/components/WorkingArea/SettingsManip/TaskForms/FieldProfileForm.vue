@@ -112,7 +112,7 @@
 
 <script>
 import { mapActions, mapGetters, mapState } from 'vuex'
-import InputSyncState from '../../common/InputSyncState'
+import InputSyncState from '../../common/InputSyncState.vue'
 
 export default {
   name: 'field-profile-form',

@@ -41,10 +41,10 @@
 <script>
 import { mapActions, mapState } from 'vuex'
 
-import EmrPanel from './PulseseqManip/EmrPanel'
-import SectionPanel from './PulseseqManip/SectionPanel'
-import SequencePanel from './PulseseqManip/SequencePanel'
-import InputSyncState from './common/InputSyncState'
+import EmrPanel from './PulseseqManip/EmrPanel.vue'
+import SectionPanel from './PulseseqManip/SectionPanel.vue'
+import SequencePanel from './PulseseqManip/SequencePanel.vue'
+import InputSyncState from './common/InputSyncState.vue'
 
 export default {
   name: 'pulseseq-panel',

@@ -47,7 +47,7 @@
 <script>
 import { decode } from 'he'
 import { mapActions, mapState } from 'vuex'
-import EditEmr from './EditEmr'
+import EditEmr from './EditEmr.vue'
 
 export default {
   name: 'emr-brief',

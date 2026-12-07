@@ -1,12 +1,15 @@
 <template>
   <div id="app-main">
-    <router-view></router-view>
+    <main-page></main-page>
   </div>
 </template>
 
 <script>
+  import MainPage from './components/MainPage.vue'
+
   export default {
-    name: 'dnpsoup_gui'
+    name: 'dnpsoup_gui',
+    components: { MainPage }
   }
 </script>
 

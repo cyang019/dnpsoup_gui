@@ -199,13 +199,9 @@
 
 <script>
 import { mapState, mapGetters } from 'vuex'
-import InputSyncState from '../../common/InputSyncState'
 
 export default {
   name: 'scan1d-form-content',
-  components: {
-    InputSyncState
-  },
   props: [
     'stateScanType', 'stateScanSpin', 'stateScanName', 'stateScanRange'
   ],

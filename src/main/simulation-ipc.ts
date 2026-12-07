@@ -1,28 +1,35 @@
 import { app, dialog, ipcMain, shell } from 'electron'
+import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
 import { existsSync, promises as fs, readFileSync } from 'fs'
 import path from 'path'
+import type { ResultFile } from '../shared/desktop-api'
 import { runSimulation } from './simulation-runner'
+import type { Run } from './simulation-runner'
 
-export function registerSimulationHandlers (getWindow) {
+type Handler = (event: IpcMainInvokeEvent, value: unknown, window: BrowserWindow) => unknown
+
+const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT'
+
+export function registerSimulationHandlers (getWindow: () => BrowserWindow | null): void {
   const userData = app.getPath('userData')
   const runsDirectory = path.join(userData, 'simulation-runs')
   const executableSetting = path.join(userData, 'simulation-executable.txt')
   const executableName = process.platform === 'win32' ? 'dnpsoup_exec.exe' : 'dnpsoup_exec'
   const bundledPath = path.join(process.resourcesPath, 'dnpsoup', executableName)
   const bundledExecutable = existsSync(bundledPath) ? bundledPath : ''
-  let activeRun
-  let lastResult
+  let activeRun: Run | null = null
+  let lastResult: string | undefined
 
-  function getExecutable () {
+  function getExecutable (): string {
     try {
       return readFileSync(executableSetting, 'utf8') || bundledExecutable
     } catch (error) {
-      if (error.code === 'ENOENT') return bundledExecutable
+      if (isMissing(error)) return bundledExecutable
       throw error
     }
   }
 
-  function handle (channel, action) {
+  function handle (channel: string, action: Handler): void {
     ipcMain.handle(channel, (event, value) => {
       const window = getWindow()
       if (!window || event.sender !== window.webContents) {
@@ -49,7 +56,7 @@ export function registerSimulationHandlers (getWindow) {
     try {
       await fs.unlink(executableSetting)
     } catch (error) {
-      if (error.code !== 'ENOENT') throw error
+      if (!isMissing(error)) throw error
     }
     return bundledExecutable
   })
@@ -77,7 +84,7 @@ export function registerSimulationHandlers (getWindow) {
       executable,
       input,
       runsDirectory,
-      onLog: text => {
+      onLog: (text: string) => {
         if (!sender.isDestroyed()) sender.send('simulation:log', text)
       }
     })
@@ -100,16 +107,16 @@ export function registerSimulationHandlers (getWindow) {
   handle('simulation:show-result', () => {
     if (lastResult) shell.showItemInFolder(lastResult)
   })
-  async function readResult (resultPath) {
+  async function readResult (resultPath: string): Promise<ResultFile> {
     const text = await fs.readFile(resultPath, 'utf8')
     const directory = path.dirname(resultPath)
-    let settings
+    let settings: Record<string, unknown> | undefined
     if (path.dirname(directory) === runsDirectory && path.basename(resultPath) === 'simulation.result') {
       try {
         const input = await fs.readFile(path.join(directory, 'input.json'), 'utf8')
         settings = JSON.parse(input).settings
       } catch (error) {
-        if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error
+        if (!isMissing(error) && !(error instanceof SyntaxError)) throw error
       }
     }
     return { path: resultPath, text, settings }

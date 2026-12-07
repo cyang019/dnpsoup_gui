@@ -10,9 +10,9 @@
 </template>
 
 <script>
-import SpinsysSummary from './SummaryArea/SpinsysSummary'
-import PulseseqSummary from './SummaryArea/PulseseqSummary'
-import SettingsSummary from './SummaryArea/SettingsSummary'
+import SpinsysSummary from './SummaryArea/SpinsysSummary.vue'
+import PulseseqSummary from './SummaryArea/PulseseqSummary.vue'
+import SettingsSummary from './SummaryArea/SettingsSummary.vue'
 
 export default {
   name: 'summary-area',

@@ -63,6 +63,7 @@
             v-bind:type="tempType"
             v-bind:nameContainer="tempSection.name"
             v-on:delete-member-name="deleteMember($event)"
+            v-on:rename-member="renameMember(index, $event)"
           >
           </section-member-name>
         </div>
@@ -244,6 +245,9 @@ export default {
       this.tempSection.names.push(this.tempMember.slice(0, this.tempMember.length))
       this.tempMember = ''
       this.addingMember = false
+    },
+    renameMember (index, memberName) {
+      this.tempSection.names.splice(index, 1, memberName)
     },
     deleteMember (memberName) {
       console.log(`memberName: ${memberName}`)

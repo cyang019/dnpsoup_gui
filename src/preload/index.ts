@@ -1,6 +1,8 @@
-const { contextBridge, ipcRenderer } = require('electron')
+import { contextBridge, ipcRenderer } from 'electron'
+import type { IpcRendererEvent } from 'electron'
+import type { DesktopApi } from '../shared/desktop-api'
 
-contextBridge.exposeInMainWorld('dnpsoupDesktop', {
+const api: DesktopApi = {
   saveConfiguration: content => ipcRenderer.invoke('configuration:save', content),
   openConfiguration: () => ipcRenderer.invoke('configuration:open'),
   getExecutable: () => ipcRenderer.invoke('simulation:get-executable'),
@@ -12,8 +14,10 @@ contextBridge.exposeInMainWorld('dnpsoupDesktop', {
   readResult: () => ipcRenderer.invoke('simulation:read-result'),
   openResult: () => ipcRenderer.invoke('simulation:open-result'),
   onSimulationLog: callback => {
-    const onLog = (event, text) => callback(text)
+    const onLog = (_event: IpcRendererEvent, text: string) => callback(text)
     ipcRenderer.on('simulation:log', onLog)
     return () => ipcRenderer.removeListener('simulation:log', onLog)
   }
-})
+}
+
+contextBridge.exposeInMainWorld('dnpsoupDesktop', api)

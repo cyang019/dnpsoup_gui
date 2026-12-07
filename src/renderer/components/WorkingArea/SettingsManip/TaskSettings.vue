@@ -37,16 +37,16 @@
 <script>
 import { mapState, mapActions } from 'vuex'
 import { taskLabel } from '../../../results'
-import DefaultForm from './TaskForms/DefaultForm'
-import BuildUpForm from './TaskForms/BuildUpForm'
-import EigenValuesForm from './TaskForms/EigenValuesForm'
-import FieldProfileForm from './TaskForms/FieldProfileForm'
-import IntensityForm from './TaskForms/IntensityForm'
-import PowderBuildUpForm from './TaskForms/PowderBuildUpForm'
-import PowderBuildUpEnhancementForm from './TaskForms/PowderBuildUpEnhancementForm'
-import PowderIntensityForm from './TaskForms/PowderIntensityForm'
-import Scan1dForm from './TaskForms/Scan1dForm'
-import Scan2dForm from './TaskForms/Scan2dForm'
+import DefaultForm from './TaskForms/DefaultForm.vue'
+import BuildUpForm from './TaskForms/BuildUpForm.vue'
+import EigenValuesForm from './TaskForms/EigenValuesForm.vue'
+import FieldProfileForm from './TaskForms/FieldProfileForm.vue'
+import IntensityForm from './TaskForms/IntensityForm.vue'
+import PowderBuildUpForm from './TaskForms/PowderBuildUpForm.vue'
+import PowderBuildUpEnhancementForm from './TaskForms/PowderBuildUpEnhancementForm.vue'
+import PowderIntensityForm from './TaskForms/PowderIntensityForm.vue'
+import Scan1dForm from './TaskForms/Scan1dForm.vue'
+import Scan2dForm from './TaskForms/Scan2dForm.vue'
 
 export default {
   name: 'task-settings',

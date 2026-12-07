@@ -12,8 +12,8 @@
 </template>
 
 <script>
-import BtnAddVertical from '../../common/BtnAddVertical'
-import EditEmr from './EditEmr'
+import BtnAddVertical from '../../common/BtnAddVertical.vue'
+import EditEmr from './EditEmr.vue'
 
 export default {
   name: 'add-emr',

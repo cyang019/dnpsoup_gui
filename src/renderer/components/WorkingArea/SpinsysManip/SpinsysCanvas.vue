@@ -5,7 +5,7 @@
 </template>
 
 <script>
-import plotly from 'plotly.js-dist'
+import plotly from '../../../plotly'
 import { mapState } from 'vuex'
 
 export default {
@@ -235,7 +235,7 @@ export default {
       if (this.$refs.plot && this.$refs.plot.data) plotly.Plots.resize(this.$refs.plot)
     })
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.$refs.plot) plotly.purge(this.$refs.plot)
   },
   watch: {

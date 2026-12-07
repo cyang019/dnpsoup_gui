@@ -12,8 +12,8 @@
 </template>
 
 <script>
-import AddSection from './SectionPanel/AddSection'
-import SectionBrief from './SectionPanel/SectionBrief'
+import AddSection from './SectionPanel/AddSection.vue'
+import SectionBrief from './SectionPanel/SectionBrief.vue'
 import { mapState } from 'vuex'
 
 export default {

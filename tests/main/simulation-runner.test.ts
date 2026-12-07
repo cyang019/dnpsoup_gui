@@ -1,17 +1,16 @@
-const assert = require('assert/strict')
-const { promises: fs } = require('fs')
-const os = require('os')
-const path = require('path')
-const test = require('node:test')
-
-process.env.BABEL_DISABLE_CACHE = '1'
-require('babel-register')({ babelrc: false, presets: [['env', { targets: { node: 'current' } }]] })
-const { runSimulation } = require('../src/main/simulation-runner')
+import assert from 'node:assert/strict'
+import { promises as fs } from 'fs'
+import os from 'os'
+import path from 'path'
+import { test } from 'vitest'
+import { runSimulation } from '../../src/main/simulation-runner'
 
 const shellTest = { skip: process.platform === 'win32' }
 const input = '{"spinsys":{},"pulseseq":{},"settings":{}}'
 
-async function withSimulator (script, check) {
+interface StubOptions { executable: string, runsDirectory: string, input: string }
+
+async function withSimulator (script: string, check: (options: StubOptions) => Promise<void>) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'simulation runner '))
   try {
     const executable = path.join(root, 'simulator stub')
@@ -25,22 +24,22 @@ async function withSimulator (script, check) {
 test('passes separate paths, streams output, and isolates runs', shellTest, () =>
   withSimulator('cp "$1" "$2"; echo running; echo diagnostic >&2', async options => {
     let log = ''
-    const run = runSimulation({ ...options, onLog: text => { log += text } })
+    const run = runSimulation({ ...options, onLog: (text: string) => { log += text } })
     const result = await run.done
 
     assert.equal(result.status, 'completed')
     assert.match(log, /running/)
     assert.match(log, /diagnostic/)
-    assert.equal(await fs.readFile(result.resultPath, 'utf8'), input)
+    assert.equal(await fs.readFile(result.resultPath!, 'utf8'), input)
     const second = await runSimulation({ ...options, onLog () {} }).done
     assert.equal(second.status, 'completed')
-    assert.notEqual(path.dirname(result.resultPath), path.dirname(second.resultPath))
+    assert.notEqual(path.dirname(result.resultPath!), path.dirname(second.resultPath!))
   }))
 
 test('reports the final stdout diagnostic even if a result file exists', shellTest, () =>
   withSimulator('cp "$1" "$2"; echo "task: Default"; echo "Accepted tasks: Intensity"; exit 1', async options => {
     let log = ''
-    const result = await runSimulation({ ...options, onLog: text => { log += text } }).done
+    const result = await runSimulation({ ...options, onLog: (text: string) => { log += text } }).done
 
     assert.deepEqual(result, { status: 'failed', error: 'Accepted tasks: Intensity' })
     assert.match(log, /task: Default/)

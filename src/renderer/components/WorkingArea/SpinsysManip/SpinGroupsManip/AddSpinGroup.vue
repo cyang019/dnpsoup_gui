@@ -23,7 +23,7 @@
 
 <script>
 import { mapState, mapActions } from 'vuex'
-import CheckBoxSpinId from './CheckboxSpinId'
+import CheckBoxSpinId from './CheckboxSpinId.vue'
 
 export default {
   name: 'add-spin-group',

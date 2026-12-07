@@ -13,8 +13,8 @@
 
 <script>
 import { mapState } from 'vuex'
-import AddEmr from './EmrPanel/AddEmr'
-import EmrBrief from './EmrPanel/EmrBrief'
+import AddEmr from './EmrPanel/AddEmr.vue'
+import EmrBrief from './EmrPanel/EmrBrief.vue'
 
 export default {
   name: 'emr-panel',

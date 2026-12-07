@@ -26,12 +26,12 @@
 
 <script>
 import { mapState } from 'vuex'
-import SpinsysCanvas from './SpinsysManip/SpinsysCanvas'
-import AddSpin from './SpinsysManip/AddSpin'
-import AddInteraction from './SpinsysManip/AddInteraction'
-import Spins from './SpinsysManip/Spins'
-import Interactions from './SpinsysManip/Interactions'
-import SpinGroups from './SpinsysManip/SpinGroups'
+import SpinsysCanvas from './SpinsysManip/SpinsysCanvas.vue'
+import AddSpin from './SpinsysManip/AddSpin.vue'
+import AddInteraction from './SpinsysManip/AddInteraction.vue'
+import Spins from './SpinsysManip/Spins.vue'
+import Interactions from './SpinsysManip/Interactions.vue'
+import SpinGroups from './SpinsysManip/SpinGroups.vue'
 
 export default {
   name: 'spinsys-panel',
