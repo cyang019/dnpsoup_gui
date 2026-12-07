@@ -110,6 +110,16 @@
               <span v-else>unknown</span>
             </div>
           </div>
+          <div v-if="stateEulerOption === 'zcw'" class="d-flex flex-row">
+            <input-sync-state
+              :name="'gamma angles per (alpha, beta)'"
+              :stateValue="stateGammaCount ?? ''"
+              v-on:input-sync-state-ok-clicked="setEulerGammaCount"
+              class="mr-2"
+            >
+            </input-sync-state>
+            <label class="col-form-label text-muted">empty: chosen by the simulator</label>
+          </div>
           <div v-if="stateEulerOption === 'eulers'">
             <div class="form-group mb-0">
               <label class="col-form-label">
@@ -176,7 +186,8 @@ export default {
       stateEulerOption: state => state.sample.eulerOption,
       stateSampleEulers: state => state.sample.eulers,
       stateZcwValue: state => state.sample.eulerScheme.zcw,
-      stateZcwPowderSphere: state => state.sample.eulerScheme.sphere
+      stateZcwPowderSphere: state => state.sample.eulerScheme.sphere,
+      stateGammaCount: state => state.sample.eulerScheme.gammaCnt
     }),
 
     showPowderOptions () {
@@ -228,7 +239,7 @@ export default {
       'setXtalEulerAlpha', 'setXtalEulerBeta', 'setXtalEulerGamma',
       'setSampleEuler',
       'setEulerPowderOption',
-      'setEulerZCWValue', 'setEulerZCWPowderSphere',
+      'setEulerZCWValue', 'setEulerZCWPowderSphere', 'setEulerGammaCount',
       'addEuler', 'removeEuler'
     ]),
     ...mapGetters('SimSettings', [

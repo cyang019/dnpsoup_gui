@@ -5,7 +5,7 @@
       <div><dt>Task</dt><dd>{{ taskName && taskName !== 'Default' ? taskLabel(taskName) : 'Select a task' }}</dd></div>
       <div><dt>Magnetic field</dt><dd>{{ magneticField }} T</dd></div>
       <div v-if="mas > 0"><dt>MAS frequency</dt><dd>{{ mas }} Hz</dd></div>
-      <div v-if="eulerOption === 'zcw'"><dt>Orientations</dt><dd>ZCW {{ eulerZcw }}</dd></div>
+      <div v-if="eulerOption === 'zcw'"><dt>Orientations</dt><dd>ZCW {{ eulerZcw }}<template v-if="gammaCount != null">, {{ gammaCount }} γ</template></dd></div>
       <div v-if="eulerOption === 'eulers'"><dt>Orientations</dt><dd>{{ eulers.length }} custom</dd></div>
     </dl>
   </section>
@@ -24,6 +24,7 @@ export default {
       magneticField: state => state.hardware.magnet.b0,
       eulerOption: state => state.sample.eulerOption,
       eulerZcw: state => state.sample.eulerScheme.zcw,
+      gammaCount: state => state.sample.eulerScheme.gammaCnt,
       eulers: state => state.sample.eulers,
       mas: state => state.hardware.probe.masFrequency
     })
