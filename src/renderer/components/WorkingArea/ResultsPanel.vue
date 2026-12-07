@@ -27,7 +27,7 @@
 </template>
 
 <script>
-import plotly from 'plotly.js-dist'
+import plotly from '../../plotly'
 import { parseResult } from '../../results'
 
 export default {
@@ -76,7 +76,7 @@ export default {
   deactivated () {
     this.active = false
   },
-  beforeDestroy () {
+  beforeUnmount () {
     if (this.$refs.plot) plotly.purge(this.$refs.plot)
   },
   methods: {

@@ -157,7 +157,6 @@
 <script>
 import { decode } from 'he'
 import { mapActions, mapGetters, mapState } from 'vuex'
-import { minValue, integer } from 'vuelidate/lib/validators'
 
 export default {
   name: 'add-spin',
@@ -190,13 +189,6 @@ export default {
       coordinateError: '',
       t1Error: '',
       t2Error: ''
-    }
-  },
-  validations: {
-    spin: {
-      id: integer,
-      t1: minValue(0.0),
-      t2: minValue(0.0)
     }
   },
   computed: {

@@ -36,7 +36,8 @@ npm rebuild electron
 npm run dev
 ```
 
-The development server runs at `http://localhost:9080` and opens the desktop app.
+`npm run dev` starts the Vite dev server and opens the desktop app; edits reload as you save.
+`npm run build` writes the production build to `out/`.
 
 #### Run a simulation
 
@@ -74,13 +75,17 @@ architectures against a pinned DNPSoup commit. For a public download, sign the a
 code with Developer ID, then notarize and staple the disk image before publishing
 it. [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 
-#### Run tests and lint
+#### Run tests and checks
 
 ```bash
 npm test
+npm run typecheck
 npm run lint
 ```
 
 ---
 
-This project was generated with [electron-vue](https://github.com/SimulatedGREG/electron-vue) using [vue-cli](https://github.com/vuejs/vue-cli). Documentation about the original structure can be found [here](https://simulatedgreg.gitbooks.io/electron-vue/content/index.html).
+Built with [Electron](https://www.electronjs.org/), [Vue 3](https://vuejs.org/) and
+[electron-vite](https://electron-vite.org/). The main process (`src/main`), the preload
+bridge (`src/preload`) and the input-file code (`src/renderer/simulation-config.ts`) are
+TypeScript; tests use [Vitest](https://vitest.dev/).

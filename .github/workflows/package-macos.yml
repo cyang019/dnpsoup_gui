@@ -5,7 +5,10 @@ on:
   pull_request:
     paths:
       - '.github/workflows/package-macos.yml'
-      - '.electron-vue/**'
+      - 'electron.vite.config.mts'
+      - 'vitest.config.mts'
+      - 'eslint.config.mjs'
+      - 'tsconfig*.json'
       - 'package*.json'
       - 'scripts/**'
       - 'src/**'
@@ -46,6 +49,8 @@ jobs:
           cache: npm
           cache-dependency-path: gui/package-lock.json
       - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build:mac
       - uses: actions/upload-artifact@v4

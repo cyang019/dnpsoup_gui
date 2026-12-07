@@ -47,7 +47,7 @@ cp "$native_build/dnpsoup_cli/dnpsoup_exec" \
 cp "$native_source/LICENSE" "$stage/LICENSE-dnpsoup.txt"
 cp "$native_source/matrix/LICENSE" "$stage/LICENSE-matrix.txt"
 
-node --openssl-legacy-provider .electron-vue/build.js
+./node_modules/.bin/electron-vite build
 ./node_modules/.bin/electron-builder --mac dir --"$electron_arch" --publish never
 
 app_bundle="$gui_root/build/$app_dir/dnpsoup_gui.app"

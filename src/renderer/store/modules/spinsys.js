@@ -39,8 +39,6 @@ const getters = {
   getInteractions: state => state.interactions
 }
 
-/* eslint-disable no-unused-vars */
-
 const mutations = {
   newSpin: (state, spin) => {
     if (spin.spinType === 'H') {

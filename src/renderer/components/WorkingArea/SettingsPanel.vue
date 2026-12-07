@@ -7,9 +7,9 @@
 </template>
 
 <script>
-import SampleSettings from './SettingsManip/SampleSettings'
-import HardwareSettings from './SettingsManip/HardwareSettings'
-import TaskSettings from './SettingsManip/TaskSettings'
+import SampleSettings from './SettingsManip/SampleSettings.vue'
+import HardwareSettings from './SettingsManip/HardwareSettings.vue'
+import TaskSettings from './SettingsManip/TaskSettings.vue'
 
 export default {
   name: 'settings-panel',

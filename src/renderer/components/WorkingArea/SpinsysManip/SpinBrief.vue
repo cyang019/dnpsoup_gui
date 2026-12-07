@@ -44,7 +44,7 @@
 
 <script>
 import { mapActions } from 'vuex'
-import EditSpin from './EditSpin'
+import EditSpin from './EditSpin.vue'
 
 export default {
   name: 'spin-brief',

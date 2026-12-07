@@ -162,7 +162,7 @@
 <script>
 import { mapState, mapActions, mapGetters } from 'vuex'
 import { decode } from 'he'
-import InputSyncState from '../common/InputSyncState'
+import InputSyncState from '../common/InputSyncState.vue'
 
 export default {
   name: 'sample-settings',

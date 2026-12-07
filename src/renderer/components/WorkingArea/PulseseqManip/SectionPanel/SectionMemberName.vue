@@ -55,6 +55,7 @@ import { mapState } from 'vuex'
 export default {
   name: 'section-member-name',
   props: ['name', 'type', 'nameContainer'],
+  emits: ['delete-member-name', 'rename-member'],
   computed: {
     ...mapState('pulseseq', ['sections', 'emrs'])
   },
@@ -77,11 +78,11 @@ export default {
     },
     nameSelected () {
       this.nameError = ''
-      if (this.name.length === 0) {
+      if (this.tempName.length === 0) {
         this.nameError = 'Need to select a non-empty name.'
       }
       if (this.nameError.length === 0) {
-        this.name = this.tempName.slice(0, this.tempName.length)
+        this.$emit('rename-member', this.tempName)
         this.editing = false
       }
     }

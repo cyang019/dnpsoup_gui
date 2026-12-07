@@ -15,7 +15,7 @@
 
 <script>
 import { mapActions, mapState } from 'vuex'
-import InputSyncState from '../../common/InputSyncState'
+import InputSyncState from '../../common/InputSyncState.vue'
 
 export default {
   name: 'powder-buildup-enhancement-form',

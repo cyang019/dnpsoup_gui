@@ -22,8 +22,8 @@
 
 <script>
 import { mapActions, mapState, mapGetters } from 'vuex'
-import InputSyncState from '../../common/InputSyncState'
-import Scan1dFormContent from './Scan1dFormContent'
+import InputSyncState from '../../common/InputSyncState.vue'
+import Scan1dFormContent from './Scan1dFormContent.vue'
 
 export default {
   name: 'scan1d-form',

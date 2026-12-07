@@ -82,7 +82,7 @@
 </template>
 
 <script>
-import EmrChannel from './EmrChannel'
+import EmrChannel from './EmrChannel.vue'
 import { mapState, mapActions } from 'vuex'
 import { decode } from 'he'
 
