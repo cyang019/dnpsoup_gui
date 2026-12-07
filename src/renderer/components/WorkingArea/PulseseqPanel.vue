@@ -1,6 +1,6 @@
 <template>
-  <div id='pulseseq-panel' class='d-flex flex-fill'>
-    <div class='d-flex flex-column flex-fill'>
+  <div id="pulseseq-panel">
+    <div class="pulse-properties">
       <input-sync-state
         :name="'Name'"
         :stateValue="stateName"
@@ -13,10 +13,12 @@
         :stateValue="stateIncrement * 1e9"
         v-on:input-sync-state-ok-clicked="setIncrementState"
       >
-      </input-sync-state>  
+      </input-sync-state>
+    </div>
+    <div class="pulse-stages">
       <div class="card">
         <div class="card-header pulseseq-header">
-          <span class="panel-title">ElectroMagnetic Radiations</span>
+          <span class="panel-title">Radiation components</span>
         </div>
         <emr-panel class="card-body"/>
       </div>
@@ -28,11 +30,10 @@
       </div>
       <div class="card">
         <div class="card-header pulseseq-header">
-          <span class="panel-title">Sequence</span>
+          <span class="panel-title">Sequence order</span>
         </div>
         <sequence-panel class="card-body"/>
       </div>
-      <div class="flex-fill"></div>
     </div>
   </div>
 </template>
@@ -86,18 +87,28 @@ export default {
 </script>
 
 <style scoped>
-#pulseseq-panel {
-  height: 100%;
-  padding: 1px;
+.pulse-properties,
+.pulse-stages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
-.card-body {
-  padding: 0;
+.pulse-properties {
+  margin-bottom: 12px;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
 }
 
-.pulseseq-header {
-  font-size: 0.9rem;
-  padding: 1px 1rem;
-  text-align: 'center'
+.pulse-stages .card-body {
+  padding: .75rem;
+}
+
+@media (min-width: 910px) {
+  .pulse-properties {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 </style>

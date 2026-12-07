@@ -1,32 +1,33 @@
 <template>
-  <div id="spin-brief">
-    <div
+  <div class="spin-brief">
+    <button
       v-if="!showDetails"
-      class='brief rounded align-middle text-center border border-primary text-primary'
+      type="button"
+      class="spin-chip"
       @click="showDetails=true"
     >
-      <span class='p-1'>[{{spin.id}}] {{spin.spinType}}</span>
-    </div>
+      <span class="spin-id">#{{ spin.id }}</span> {{ spin.spinType }}
+    </button>
     <div v-else>
-      <div v-if="!editing" class='border border-primary text-primary card'>
+      <div v-if="!editing" class="card spin-details">
         <div class="card-body">
-          <div class="card-title" @click="showDetails=false">
-            [{{spin.id}}] {{spin.spinType}}
-          </div>
+          <button type="button" class="spin-chip mb-2" @click="showDetails=false">
+            <span class="spin-id">#{{ spin.id }}</span> {{ spin.spinType }}
+          </button>
           <div class="d-flex flex-column">
             <div class="p">x: {{spin.x}}, y: {{spin.y}}, z: {{spin.z}}</div>
             <div class="p">t1: {{spin.t1}}, t2: {{spin.t2}}</div>
             <div class="d-flex flex-row justify-content-end">
-              <div class="btn btn-light btn-sm"
+              <button type="button" class="btn btn-light btn-sm" aria-label="Edit spin"
                 @click="editClicked"
               >
                 <span class="text-secondary"><i class='fas fa-pen'></i></span>
-              </div>
-              <div class="btn btn-light btn-sm"
+              </button>
+              <button type="button" class="btn btn-light btn-sm" aria-label="Delete spin"
                 @click="removeSpin(spin.id)"
               >
                 <span class="text-secondary"><i class='far fa-trash-alt'></i></span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -67,27 +68,32 @@ export default {
 </script>
 
 <style scoped>
-.delete {
-  cursor: pointer;
+.spin-brief {
+  min-width: 0;
+  margin: .15rem .3rem .15rem 0;
 }
 
-.brief {
-  font-size: 0.8rem;
-  height: 1.4rem;
-  width: 4rem;
-  margin: 1px 2px;
+.spin-chip {
+  min-height: 30px;
+  padding: .25rem .58rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-weight: 650;
 }
 
-.card-title {
-  font-size: 0.9rem;
-  height: 1.4rem;
-  margin: 1px 2px;
-  background-color: #efefef;
+.spin-chip:hover {
+  border-color: var(--accent);
 }
 
-.card-body {
-  font-size: 0.9rem;
-  margin: 1px 2px;
-  padding: 2px;
+.spin-id {
+  opacity: .8;
+  font: .73rem var(--mono);
+}
+
+.spin-details .card-body {
+  padding: .55rem;
+  font-size: .84rem;
 }
 </style>

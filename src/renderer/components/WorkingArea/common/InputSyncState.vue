@@ -1,86 +1,119 @@
 <template>
-  <div>
-    <div v-if="editValue"
-      class="d-flex flex-row"
-      v-on:keyup.enter="editValueOkClicked"
-      v-on:keyup.esc="editValueCancelClicked"
-    >
-      <div class="p m-1">
-        <span>{{name}}: </span>
-      </div>
-      <input v-if="type==='text'" 
-        type="text" id="temp-value-input"
+  <div class="editable-field">
+    <span class="field-label">{{ name }}</span>
+    <div v-if="editValue" class="field-editor" @keydown.esc.prevent="editValueCancelClicked">
+      <input
+        ref="fieldInput"
+        :type="type === 'text' ? 'text' : 'number'"
+        :aria-label="name"
+        step="any"
         v-model="tempValue"
+        @keydown.enter.prevent="editValueOkClicked"
       >
-      <input v-else 
-        type="number" id="temp-value-input" step="any"
-        v-model="tempValue"
-      >
-      <div class="btn btn-light btn-sm" @click="editValueOkClicked">
-        <i class="fas fa-check text-success"></i>    
-      </div>
-      <div class="btn btn-light btn-sm" @click="editValueCancelClicked">
-        <i class="fas fa-ban text-danger"></i>    
-      </div>
+      <button type="button" class="btn btn-sm btn-primary" aria-label="Apply change" @click="editValueOkClicked">
+        <i class="fas fa-check" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Cancel edit" @click="editValueCancelClicked">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
     </div>
-    <div v-else class="p m-1"
+    <button v-else
+      ref="fieldButton"
+      type="button"
+      class="field-value"
+      :aria-label="'Edit ' + name"
       @click="editClicked"
-      data-toggle="tooltip"
-      data-placement="top"
-      title="Click to edit"
     >
-      <span>{{name}}: </span>
-      <span class="border-bottom border-secondary-bottom pl-1 pr-4 ml-1"
-        @mouseover="hoverInputArea=true"
-        @mouseleave="hoverInputArea=false"
-        :class="{ 'bg-light': hoverInputArea }"
-      >
-        {{stateValue}}
-      </span>
-    </div>
+      <span>{{ stateValue === '' ? 'Set value' : stateValue }}</span>
+      <i class="fas fa-pen" aria-hidden="true"></i>
+    </button>
   </div>
 </template>
 
 <script>
-import { mapState, mapActions } from 'vuex'
-
 export default {
   name: 'input-sync-state',
   props: ['name', 'stateValue', 'type'],
-  computed: {
-    ...mapState('InputState', ['activeInputCurrent, activeInputPrev']),
-    defaultFinish () {
-      if (this.editValue && !this.activeInput) {
-        return true
-      } else {
-        return false
-      }
-    }
-  },
   data () {
     return {
       tempValue: 0,
-      editValue: false,
-      hoverInputArea: false
+      editValue: false
     }
   },
   methods: {
-    ...mapActions('InputState', [
-      'setCurrentInputActive', 'setCurrentInputFinished',
-      'setPrevInputActive', 'setPrevInputFinished'
-    ]),
     editClicked () {
       this.tempValue = this.stateValue
       this.editValue = true
+      this.$nextTick(() => this.$refs.fieldInput.focus())
     },
     editValueOkClicked () {
-      this.editValue = false
       this.$emit('input-sync-state-ok-clicked', this.tempValue)
+      this.closeEditor()
     },
     editValueCancelClicked () {
-      this.tempValue = this.stateValue
+      this.closeEditor()
+    },
+    closeEditor () {
       this.editValue = false
+      this.$nextTick(() => {
+        if (this.$refs.fieldButton) this.$refs.fieldButton.focus()
+      })
     }
   }
 }
 </script>
+
+<style scoped>
+.editable-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: .35rem .7rem;
+  padding: .3rem 0;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 550;
+}
+
+.field-value {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 30px;
+  max-width: 100%;
+  padding: .25rem .55rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.field-value:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.field-value i {
+  color: var(--accent);
+  font-size: .65rem;
+}
+
+.field-editor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+
+.field-editor input {
+  width: 8rem;
+}
+</style>

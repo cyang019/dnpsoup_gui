@@ -4,6 +4,7 @@
       <div v-if="spins.length < 1">
         <button 
         class='btn btn-secondary btn-sm disabled'
+        disabled
         >
           <i class='far fa-plus-square'></i>
           <span> Add Interaction</span>
@@ -254,7 +255,7 @@ export default {
       ],
       twoSpinOptions: [
         'Scalar',
-        'Dipolar',
+        'Dipole',
         'Hyperfine'
       ],
       spinId1Error: '',
@@ -307,16 +308,23 @@ export default {
             'euler': Object.assign({}, this.interaction.euler)
           })
           break
-        case 'Dipolar': case 'Hyperfine':
+        case 'Dipolar':
           this.addTwoSpinInteraction({
-            'name': this.interaction.name.slice(0, this.interaction.name.length),
+            'name': 'dipole',
+            'spinId1': parseInt(this.interaction.id1),
+            'spinId2': parseInt(this.interaction.id2)
+          })
+          break
+        case 'Hyperfine':
+          this.addTwoSpinInteraction({
+            'name': 'hyperfine',
             'spinId1': parseInt(this.interaction.id1),
             'spinId2': parseInt(this.interaction.id2)
           })
           break
         case 'Scalar':
           this.addTwoSpinInteraction({
-            'name': this.interaction.name.slice(0, this.interaction.name.length),
+            'name': 'scalar',
             'spinId1': parseInt(this.interaction.id1),
             'spinId2': parseInt(this.interaction.id2),
             'value': parseFloat(this.interaction.value)

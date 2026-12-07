@@ -144,7 +144,7 @@
               seed:
             </label>
             <input type="number" id="phase0-seed" step="1" 
-              v-model="tempSection.phase0.seed"
+              v-model.number="tempSection.phase0.seed"
             >
           </div>
         </div>
@@ -220,8 +220,9 @@ export default {
         tempSection.spinType = this.section.spinType.slice(0, this.section.spinType.length)
       }
       if (this.section.type === 'Section') {
-        tempSection.phase0 = Object.assign({}, this.section.phase0)
+        tempSection.phase0 = Object.assign(tempSection.phase0, this.section.phase0)
       }
+      tempSection.params = Object.assign({}, this.section.params)
       return tempSection
     },
     resetTempSection () {
@@ -260,7 +261,7 @@ export default {
         result = false
       }
 
-      if (this.purpose === 'add') {
+      if (this.purpose === 'add' || this.tempSection.name !== this.section.name) {
         let index = this.sections.findIndex(section => section.name === this.tempSection.name)
         if (index !== -1) {
           this.nameError = 'Section name already exists.'
@@ -294,7 +295,7 @@ export default {
         size: parseInt(this.tempSection.size),
         type: this.tempType.slice(0, this.tempType.length),
         names: [],
-        params: {}
+        params: Object.assign({}, this.tempSection.params)
       }
 
       switch (committedSection.type) {
@@ -315,9 +316,7 @@ export default {
       }
 
       if (this.purpose === 'edit') {
-        if (this.tempSection.name !== this.section.name) {
-          this.$emit('edit-section-delete', this.section.name)
-        }
+        committedSection.previousName = this.section.name
         this.updateSection(committedSection)
         this.$emit('edit-section-finish', true)
       } else {

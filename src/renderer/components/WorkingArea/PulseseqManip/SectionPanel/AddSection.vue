@@ -1,12 +1,5 @@
 <template>
-  <div v-if="!adding"
-    id='add-section'
-    @click="adding=true"
-    class="d-flex"
-  >
-    <btn-add-vertical>
-    </btn-add-vertical>
-  </div>
+  <btn-add-vertical v-if="!adding" label="Add Section" @click="adding=true"/>
   <div v-else id='add-section' class="d-flex">
     <edit-section 
       v-bind:section="defaultSection"

@@ -11,6 +11,7 @@ function initDefaultSpinState () {
     irradiation: [],
     spins: [],
     spinIds: [],
+    spinGroups: [],
 
     spinId: 0,
     interactionId: 0,
@@ -42,6 +43,9 @@ const getters = {
 
 const mutations = {
   newSpin: (state, spin) => {
+    if (spin.spinType === 'H') {
+      spin.spinType = 'H1'
+    }
     state.spins.push(spin)
     state.spinIds.push(spin.id)
   },
@@ -51,6 +55,7 @@ const mutations = {
     state.interactions = state.interactions.filter(
       interaction => idNotInEntries(interaction.entries, spinId)
     )
+    state.spinGroups = []
   },
   updateSpin: (state, spin) => {
     const index = state.spins.findIndex(tmpSpin => tmpSpin.id === spin.id)
@@ -66,15 +71,40 @@ const mutations = {
       'name': (spin.spinType === 'e') ? 'shielding' : 'csa',
       'id': parseInt(state.interactionId)
     }
+    while (true) {
+      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
+      if (found === -1) {
+        break
+      } else {
+        ++state.interactionId
+      }
+    }
+
     interaction['id'] = parseInt(state.interactionId)
     interaction.entries = Object.assign({}, payload.tensor)
     interaction.entries.id = parseInt(payload.spinId)
     interaction.entries.euler = Object.assign({}, payload.euler)
 
-    ++state.interactionId
+    while (true) {
+      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
+      if (found === -1) {
+        break
+      } else {
+        ++state.interactionId
+      }
+    }
     state.interactions.push(interaction)
   },
   newTwoSpinInteraction: (state, payload) => {
+    while (true) {
+      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
+      if (found === -1) {
+        break
+      } else {
+        ++state.interactionId
+      }
+    }
+
     let interaction = {
       'name': payload.name,
       'id': parseInt(state.interactionId),
@@ -87,15 +117,33 @@ const mutations = {
     interaction.entries.id1 = parseInt(payload.spinId1)
     interaction.entries.id2 = parseInt(payload.spinId2)
 
-    ++state.interactionId
+    while (true) {
+      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
+      if (found === -1) {
+        break
+      } else {
+        ++state.interactionId
+      }
+    }
     state.interactions.push(interaction)
   },
   deleteInteraction: (state, interactionId) => {
     state.interactions = state.interactions.filter(interaction => interaction.id !== interactionId)
   },
+  addSpinGroup: (state, spinIds) => {
+    state.spinGroups.push([...spinIds])
+  },
+  removeSpinGroup: (state, position) => {
+    state.spinGroups.splice(position, 1)
+  },
+  resetSpinGroups: (state) => {
+    state.spinGroups = []
+  },
+
   resetSpinsys: (state) => {
     state.euler = {alpha: 0.0, beta: 0.0, gamma: 0.0}
     state.spins = []
+    state.spinGroups = []
     state.spinIds = []
     state.interactions = []
     state.irradiation = []
@@ -103,10 +151,19 @@ const mutations = {
     state.interactionId = 0
   },
   incSpinId: (state) => {
-    ++state.spinId
+    while (state.spinIds.includes(state.spinId)) {
+      ++state.spinId
+    }
   },
   incInteractionId: (state) => {
-    ++state.interactionId
+    while (true) {
+      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
+      if (found === -1) {
+        break
+      } else {
+        ++state.interactionId
+      }
+    }
   },
   setSpinsysEuler: (state, euler) => {
     state.euler = Object.assign({}, euler)
@@ -134,6 +191,15 @@ const actions = {
   },
   removeInteraction ({ commit }, interactionId) {
     commit('deleteInteraction', interactionId)
+  },
+  addSpinGroup ({ commit }, spinIds) {
+    commit('addSpinGroup', spinIds)
+  },
+  removeSpinGroup ({ commit }, position) {
+    commit('removeSpinGroup', position)
+  },
+  resetSpinGroups ({ commit }) {
+    commit('resetSpinGroups')
   },
   resetSpinsys ({ commit }) {
     commit('resetSpinsys')

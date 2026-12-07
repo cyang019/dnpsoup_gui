@@ -28,6 +28,8 @@ const state = {
     task: {
       name: 'Default',
       taskDetails: {
+        // for buildups
+        samplingStepSize: 1,
         // for field profile
         emrRange: {
           begin: 0,
@@ -80,7 +82,8 @@ const state = {
 
   taskCandidates: [
     'EigenValues', 'Intensity', 'BuildUp',
-    'PowderIntensity', 'PowderBuildUpEnhancement',
+    'PowderIntensity', 'PowderBuildUp',
+    'PowderBuildUpEnhancement',
     'FieldProfile', 'Scan1d',
     'Scan2d'
   ],
@@ -190,6 +193,7 @@ const mutations = {
       task: {
         name: 'Default',
         taskDetails: {
+          samplingStepSize: 1,
           // for field profile
           emrRange: {
             begin: 0,
@@ -256,6 +260,8 @@ const mutations = {
 
   // task settings
   setNCores: (state, n) => (state.simulation.ncores = parseInt(n)),
+
+  setSamplingStepSize: (state, n) => (state.simulation.task.taskDetails.samplingStepSize = parseInt(n)),
 
   setTaskName: (state, name) => {
     if (name === 'scan1d') {
@@ -489,6 +495,9 @@ const actions = {
   setNumCores ({ commit }, n) {
     commit('setNCores', n)
   },
+  setSamplingStepSize ({ commit }, n) {
+    commit('setSamplingStepSize', n)
+  },
   setTaskName ({ commit }, name) {
     commit('setTaskName', name)
   },
@@ -619,7 +628,7 @@ const actions = {
   setTemperature ({ commit }, temperature) {
     commit('setTemperature', temperature)
   },
-  setIncrement ({ commit }, inc) {
+  setSimIncrement ({ commit }, inc) {
     commit('setIncrement', inc)
   },
   setAcq ({ commit }, acq) {
@@ -631,7 +640,7 @@ const actions = {
   setSyncStateRequired ({ commit }, val) {
     commit('setSyncStateRequired', val)
   },
-  setLoaded ({ commit }, value) {
+  setSimLoaded ({ commit }, value) {
     commit('setLoaded', value)
   }
 }

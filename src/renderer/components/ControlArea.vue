@@ -1,40 +1,96 @@
 <template>
-  <div id="control-area" class="d-flex flex-column mx-2 my-1">
-    <!-- <p><strong>Execute Tasks</strong></p> -->
-    <div class="d-flex flex-row justify-content-between">
-      <button class="btn btn-primary btn-md" @click="saveToFileClicked">
-        Save to File
-      </button>
-      <button class="btn btn-secondary btn-md" @click="loadFromFileClicked">
-        Load from File
-      </button>
-      <button class="btn btn-primary btn-md" @click="resetClicked">
-        Reset
-      </button>
-      <div></div>
-      <div></div>
-      <!-- <button class="btn btn-primary btn-md disabled" @click="runClicked"
-        data-toggle="tooltip" data-placement="top"
-        title="would execute dnpsoup_cli with the current simulation settings as input"
-      >
-        <span>
-          Run (Not Available Yet)
-        </span>
-      </button> -->
-    </div>
+  <div id="control-area">
+    <header class="app-bar">
+      <div class="app-bar-inner">
+        <div class="app-brand">
+          <span class="brand-mark" aria-hidden="true"><i class="fas fa-atom"></i></span>
+          <span>DNPSoup</span>
+        </div>
+        <div class="file-actions" role="group" aria-label="Configuration">
+          <button class="btn btn-sm toolbar-button" @click="loadFromFileClicked">
+            <i class="far fa-folder-open" aria-hidden="true"></i> Load<span class="file-label"> from File</span>
+          </button>
+          <button class="btn btn-sm toolbar-button" @click="saveToFileClicked">
+            <i class="far fa-save" aria-hidden="true"></i> Save<span class="file-label"> to File</span>
+          </button>
+          <button class="btn btn-sm toolbar-button" @click="resetClicked">
+            <i class="fas fa-undo-alt" aria-hidden="true"></i> Reset
+          </button>
+        </div>
+        <div class="run-actions" role="group" aria-label="Simulation">
+          <button v-if="runActive" class="btn btn-sm toolbar-button"
+            :disabled="runStatus === 'cancelling'" @click="cancelRun">
+            Cancel
+          </button>
+          <button class="btn btn-sm run-button" :disabled="runActive || choosingExecutable" @click="runClicked">
+            <i :class="runActive ? 'fas fa-circle-notch fa-spin' : 'fas fa-play'" aria-hidden="true"></i>
+            {{ runActive ? 'Running…' : 'Run' }}
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <slot/>
+
+    <footer class="run-footer">
+      <div class="run-footer-inner">
+        <details v-if="runLog" class="run-log-details">
+          <summary>Simulation log</summary>
+          <pre class="simulation-log" tabindex="0">{{ runLog }}</pre>
+        </details>
+        <div class="run-footer-row">
+          <div class="run-state" role="status" aria-live="polite">
+            <span class="status-dot" :class="runStatus" aria-hidden="true"></span>
+            <span v-if="runError" class="simulation-error text-danger">{{ runError }}</span>
+            <strong v-else-if="runStatus === 'running'">Running simulation</strong>
+            <strong v-else-if="runStatus === 'cancelling'">Cancelling simulation</strong>
+            <strong v-else-if="runStatus === 'cancelled'">Simulation cancelled</strong>
+            <strong v-else-if="runStatus === 'completed'">Simulation completed</strong>
+            <span v-else-if="!simulation.task.name || simulation.task.name === 'Default'">Choose a simulation task in Settings</span>
+            <span v-else>Ready</span>
+            <button v-if="resultPath" class="btn btn-sm footer-button" :title="resultPath" @click="showResult">
+              Show in Folder
+            </button>
+          </div>
+          <div class="runtime">
+            <small class="simulation-path" :title="executable">
+              {{ executable ? (executable === bundledExecutable ? 'Bundled simulator' : 'Custom simulator') : 'No simulator selected' }}
+            </small>
+            <button class="btn btn-sm footer-button" :disabled="runActive || choosingExecutable" @click="chooseExecutable">
+              Choose Executable
+            </button>
+            <button v-if="bundledExecutable && executable !== bundledExecutable"
+              class="btn btn-sm footer-button" :disabled="runActive || choosingExecutable" @click="useBundledExecutable">
+              Use Bundled
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
   </div>
 </template>
 
 <script>
 import { mapState, mapActions } from 'vuex'
-import { remote } from 'electron'
-// const { dialog } = require('electron').remote
-const fs = require('fs')
 
 export default {
   name: 'control-area',
+  data () {
+    return {
+      executable: '',
+      bundledExecutable: '',
+      choosingExecutable: false,
+      runStatus: '',
+      runError: '',
+      runLog: '',
+      resultPath: ''
+    }
+  },
   computed: {
-    ...mapState('spinsys', ['euler', 'spins', 'interactions']),
+    runActive () {
+      return ['running', 'cancelling'].includes(this.runStatus)
+    },
+    ...mapState('spinsys', ['euler', 'spins', 'interactions', 'spinGroups']),
     ...mapState('pulseseq', [
       'increment', 'emrs', 'sections', 'sequence', 'name'
     ]),
@@ -42,18 +98,32 @@ export default {
       'sample', 'simulation', 'hardware'
     ])
   },
+  async mounted () {
+    if (!window.dnpsoupDesktop) return
+    this.removeLogListener = window.dnpsoupDesktop.onSimulationLog(this.appendRunLog)
+    try {
+      const { executable, bundledExecutable } = await window.dnpsoupDesktop.getExecutable()
+      this.executable = executable
+      this.bundledExecutable = bundledExecutable
+    } catch (error) {
+      this.runError = error.message
+    }
+  },
+  beforeDestroy () {
+    if (this.removeLogListener) this.removeLogListener()
+  },
   methods: {
     ...mapActions('spinsys', [
       'addSpin', 'addOneSpinInteraction', 'addTwoSpinInteraction', 'resetSpinsys',
       'incrementSpinId', 'incrementInteractionId',
-      'setSpinsysEuler'
+      'setSpinsysEuler', 'addSpinGroup', 'resetSpinGroups'
     ]),
     ...mapActions('pulseseq', [
       'setName', 'setIncrement',
       'addEmr', 'addSection', 'addSectionToSequence', 'resetPulseseq'
     ]),
     ...mapActions('SimSettings', [
-      'setNumCores', 'setTaskName',
+      'setNumCores', 'setTaskName', 'setSamplingStepSize',
       'setEmrRangeBegin', 'setEmrRangeEnd', 'setEmrRangeStep',
       'setFieldRangeBegin', 'setFieldRangeEnd', 'setFieldRangeStep',
       'setScanType', 'setScanType1', 'setScanType2',
@@ -68,12 +138,10 @@ export default {
       'setMagneticField', 'setGyrotronFrequency',
       'setProbe', 'setMas', 'setTemperature',
       'setAcq',
+      'setSimIncrement',
+      'setSimLoaded',
       'resetSimSettings'
     ]),
-    ...mapActions('SimSettings', {
-      'setSimIncrement': state => state.setIncrement,
-      'setSimSettingsLoaded': state => state.setLoaded
-    }),
     ...mapActions('pulseseq', {
       'setPulseseqLoaded': state => state.setLoaded
     }),
@@ -138,6 +206,16 @@ export default {
           }
         }
       }
+      if (this.spinGroups.length > 0) {
+        result['spin-groups'] = []
+        for (const spinGroup of this.spinGroups) {
+          let tmp = []
+          for (const spinId of spinGroup) {
+            tmp.push(spinId)
+          }
+          result['spin-groups'].push([...tmp])
+        }
+      }
       return result
     },
     preparePulseseqOutput () {
@@ -154,7 +232,7 @@ export default {
           let tempChannel = {
             frequency: parseFloat(channel.frequency),
             phase: parseFloat(channel.phase),
-            offset: parseFloat(channel.offset)
+            offset: channel.offset == null ? 0 : parseFloat(channel.offset)
           }
           emrContent[channel.spinType] = tempChannel
         }
@@ -228,12 +306,23 @@ export default {
         case 'EigenValues':
           break
         case 'BuildUp':
+          result['task details'] = {
+            'sampling_step_size': this.simulation.task.taskDetails.samplingStepSize
+          }
           break
         case 'Intensity':
           break
         case 'PowderIntensity':
           break
         case 'PowderBuildUp':
+          result['task details'] = {
+            'sampling_step_size': this.simulation.task.taskDetails.samplingStepSize
+          }
+          break
+        case 'PowderBuildUpEnhancement':
+          result['task details'] = {
+            'sampling_step_size': this.simulation.task.taskDetails.samplingStepSize
+          }
           break
         case 'FieldProfile':
           if (this.simulation.task.taskDetails.fieldRange.begin === 0 &&
@@ -277,6 +366,7 @@ export default {
     prepareOutput () {
       const spinsysStr = this.prepareSpinsysOutput()
       const pulseseqStr = this.preparePulseseqOutput()
+      this.validatePulseReferences(pulseseqStr)
       const settingsStr = this.prepareSettingsOutput()
       let result = {
         spinsys: spinsysStr,
@@ -290,15 +380,62 @@ export default {
       let spinsys = configurations['spinsys']
       let pulseseq = configurations['pulseseq']
       let settings = configurations['settings']
+      this.validatePulseReferences(pulseseq)
       this.populateSpinsys(spinsys)
       this.populatePulseseq(pulseseq)
       this.populateSettings(settings)
       this.setSpinsysLoaded(true)
       this.setPulseseqLoaded(true)
-      this.setSimSettingsLoaded(true)
+      this.setSimLoaded(true)
+    },
+    validatePulseReferences (pulseseq) {
+      if (!pulseseq || typeof pulseseq !== 'object' || Array.isArray(pulseseq)) {
+        throw new Error('The input needs a pulse sequence.')
+      }
+      const { components, sections = {}, sequence = [] } = pulseseq
+      const hasName = (entries, name) => Object.prototype.hasOwnProperty.call(entries, name)
+      const visiting = new Set()
+      const visited = new Set()
+      const visit = name => {
+        if (visited.has(name)) return
+        if (visiting.has(name)) {
+          throw new Error(`Cycle in pulse sequence at section [${name}].`)
+        }
+        visiting.add(name)
+        const section = sections[name]
+        const names = section.names || []
+        const type = section.type.toLowerCase()
+        if (type === 'section') {
+          if (names.length === 0 && section.size > 0) {
+            throw new Error(`Section [${name}] has no members.`)
+          }
+          for (const member of names) {
+            if (!hasName(sections, member)) {
+              throw new Error(`Section [${name}] references unknown section [${member}].`)
+            }
+            visit(member)
+          }
+        } else if (['pulse', 'chirp', 'chirppulse', 'chirp-pulse'].includes(type)) {
+          if (names.length === 0) {
+            throw new Error(`Section [${name}] is missing its EMR component.`)
+          }
+          if (!hasName(components || {}, names[0])) {
+            throw new Error(`Section [${name}] references unknown EMR component [${names[0]}].`)
+          }
+        }
+        visiting.delete(name)
+        visited.add(name)
+      }
+      for (const name of sequence) {
+        if (!hasName(sections, name)) {
+          throw new Error(`Sequence references unknown section [${name}].`)
+        }
+      }
+      Object.keys(sections).forEach(visit)
     },
     populateSpinsys (spinsys) {
       this.resetSpinsys()
+      this.incrementSpinId()
       let euler = {
         alpha: parseFloat(spinsys.euler.alpha) / Math.PI * 180.0,
         beta: parseFloat(spinsys.euler.beta) / Math.PI * 180.0,
@@ -336,7 +473,7 @@ export default {
               }
             }
             this.addOneSpinInteraction(temp1)
-            this.incrementInteractionId()
+            // this.incrementInteractionId()
             break
           default:
             let temp2 = {
@@ -348,8 +485,14 @@ export default {
               temp2['value'] = parseFloat(interaction.entries.value)
             }
             this.addTwoSpinInteraction(temp2)
-            this.incrementInteractionId()
+            // this.incrementInteractionId()
             break
+        }
+        this.resetSpinGroups()
+        if (spinsys.hasOwnProperty('spin-groups')) {
+          for (const spinIds of spinsys['spin-groups']) {
+            this.addSpinGroup(spinIds)
+          }
         }
       }
     },
@@ -360,17 +503,20 @@ export default {
       } else {
         this.setName('Default')
       }
-      this.setIncrement(parseFloat(pulseseq.increment))
+      if (pulseseq.hasOwnProperty('increment')) {
+        this.setIncrement(parseFloat(pulseseq.increment))
+      }
       for (const compName in pulseseq.components) {
         let tempEmr = {
           name: compName,
           channels: []
         }
         for (const channelName in pulseseq.components[compName]) {
+          const channel = pulseseq.components[compName][channelName]
           let tempChannel = {
-            frequency: parseFloat(pulseseq.components[compName][channelName].frequency),
-            offset: parseFloat(pulseseq.components[compName][channelName].offset),
-            phase: parseFloat(pulseseq.components[compName][channelName].phase),
+            frequency: parseFloat(channel.frequency),
+            offset: channel.offset == null ? 0 : parseFloat(channel.offset),
+            phase: parseFloat(channel.phase),
             spinType: channelName
           }
           tempEmr.channels.push(tempChannel)
@@ -380,13 +526,21 @@ export default {
       for (const secName in pulseseq.sections) {
         let tempSection = Object.assign({}, pulseseq.sections[secName])
         tempSection['name'] = secName
-        if (tempSection.type === 'Chirp' && tempSection.hasOwnProperty('span')) {
-          tempSection['span'] = parseFloat(tempSection['span'])
-          tempSection['spinType'] = tempSection['spin type']
+        tempSection.names = Object.assign([], tempSection.names)
+        const type = tempSection.type.toLowerCase()
+        if (['chirp', 'chirppulse', 'chirp-pulse'].includes(type)) {
+          tempSection.type = 'Chirp'
+          tempSection.span = parseFloat(tempSection.span)
+          tempSection.spinType = tempSection['spin type']
+        } else if (type === 'section') {
+          tempSection.type = 'Section'
+          tempSection.phase0 = Object.assign({ reset: false, seed: 0 }, tempSection.phase0)
+        } else if (type === 'pulse' || type === 'delay') {
+          tempSection.type = type === 'pulse' ? 'Pulse' : 'Delay'
         }
         this.addSection(Object.assign({}, tempSection))
       }
-      for (const subseq of pulseseq.sequence) {
+      for (const subseq of pulseseq.sequence || []) {
         this.addSectionToSequence(subseq)
       }
     },
@@ -465,7 +619,14 @@ export default {
           this.setScanRange2End(parseFloat(settings['task details'].range2.end))
           this.setScanRange2Step(parseFloat(settings['task details'].range2.step))
           if (settings['task details'].hasOwnProperty('spin2')) {
-            this.setScanSpin(settings['task details'].spin2)
+            this.setScanSpin2(settings['task details'].spin2)
+          }
+          break
+        case 'BuildUp': case 'PowderBuildUp': case 'PowderBuildUpEnhancement':
+          if (settings.hasOwnProperty('task details')) {
+            if (settings['task details'].hasOwnProperty('sampling_step_size')) {
+              this.setSamplingStepSize(parseInt(settings['task details']['sampling_step_size']))
+            }
           }
           break
         default:
@@ -481,68 +642,292 @@ export default {
         this.setEmrRangeStep(parseFloat(settings['emr range'].step))
       }
     },
-    saveToFileClicked () {
-      let content = this.prepareOutput()
-      remote.dialog.showSaveDialog(
-        remote.getCurrentWindow(),
-        {}
-      ).then(result => {
-        let filename = result.filePath
-        if (filename === undefined) {
-          // nothing created
-          console.log('saveToFile canceled...')
-          return
-        } else if (filename === '') {
-          console.log('saveToFile got empty filename, do nothing...')
-          return
-        }
-        fs.writeFile(filename, content, (err) => {
-          if (err) {
-            console.log('an error ocurred with file creation ' + err.message)
-          }
-        })
-      }).catch(err => {
-        alert(err)
-      })
+    async saveToFileClicked () {
+      try {
+        await window.dnpsoupDesktop.saveConfiguration(this.prepareOutput())
+      } catch (err) {
+        alert(err.message)
+      }
     },
-    loadFromFileClicked () {
-      remote.dialog.showOpenDialog(
-        remote.getCurrentWindow(),
-        {}
-      ).then(
-        result => {
-          let filepath = result.filePaths[0]
-          if (filepath === undefined) {
-            console.log('loadFromFile canceled...')
-            return
-          }
-          fs.readFile(filepath, (err, data) => {
-            if (err) {
-              console.log(err)
-            }
-            this.prepareInput(data)
-          })
-        }
-      )
+    async loadFromFileClicked () {
+      try {
+        const content = await window.dnpsoupDesktop.openConfiguration()
+        if (content !== null) this.prepareInput(content)
+      } catch (err) {
+        alert(err.message)
+      }
     },
     resetClicked () {
       this.setSpinsysLoaded(false)
       this.setPulseseqLoaded(false)
-      this.setSimSettingsLoaded(false)
+      this.setSimLoaded(false)
       this.resetSpinsys()
       this.resetPulseseq()
       this.resetSimSettings()
     },
-    runClicked () {
-      console.log('Not Implemented Yet.')
+    appendRunLog (text) {
+      this.runLog = (this.runLog + text).slice(-48 * 1024)
+    },
+    async chooseExecutable () {
+      this.choosingExecutable = true
+      this.runError = ''
+      try {
+        const executable = await window.dnpsoupDesktop.chooseExecutable()
+        if (executable) this.executable = executable
+        return executable
+      } catch (error) {
+        this.runError = error.message
+      } finally {
+        this.choosingExecutable = false
+      }
+    },
+    async useBundledExecutable () {
+      this.choosingExecutable = true
+      this.runError = ''
+      try {
+        this.executable = await window.dnpsoupDesktop.useBundledExecutable()
+      } catch (error) {
+        this.runError = error.message
+      } finally {
+        this.choosingExecutable = false
+      }
+    },
+    async runClicked () {
+      if (this.runActive || this.choosingExecutable) return
+      this.runError = ''
+      this.runLog = ''
+      this.runStatus = ''
+      this.resultPath = ''
+      try {
+        const task = this.simulation.task.name
+        if (!task || task === 'Default') {
+          throw new Error('Choose a simulation task under Settings → Task Settings. Select Intensity for a quick check.')
+        }
+        const input = this.prepareOutput()
+        if (!this.executable && !await this.chooseExecutable()) return
+        this.runStatus = 'running'
+        const run = await window.dnpsoupDesktop.runSimulation(input)
+        this.runStatus = run.status
+        this.resultPath = run.resultPath || ''
+        this.runError = run.error || ''
+        if (this.resultPath) this.$emit('result-ready', this.resultPath)
+      } catch (error) {
+        this.runStatus = 'failed'
+        this.runError = error.message
+      }
+    },
+    async cancelRun () {
+      if (this.runStatus !== 'running') return
+      this.runStatus = 'cancelling'
+      try {
+        await window.dnpsoupDesktop.cancelSimulation()
+      } catch (error) {
+        if (this.runStatus === 'cancelling') this.runStatus = 'running'
+        this.runError = error.message
+      }
+    },
+    async showResult () {
+      try {
+        await window.dnpsoupDesktop.showResult()
+      } catch (error) {
+        this.runError = error.message
+      }
     }
   }
 }
 </script>
 
 <style scoped>
-  #control-area {
-    margin: 2px;
-    /* border: 1px solid #aaa; */
+#control-area {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  overflow: hidden;
+}
+
+.app-bar {
+  background: #142b4d;
+  color: #f1f6ff;
+  border-bottom: 1px solid #2b466c;
+}
+
+.app-bar-inner,
+.run-footer-inner {
+  max-width: 1536px;
+  margin: 0 auto;
+  padding-inline: clamp(12px, 2.15vw, 30px);
+}
+
+.app-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 26px);
+  min-height: 64px;
+}
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: .65rem;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 730;
+  letter-spacing: -.035em;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #496797;
+  border-radius: 10px;
+  background: #244472;
+  color: #bbd5ff;
+  font-size: 1.1rem;
+}
+
+.file-actions,
+.run-actions {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.run-actions {
+  margin-left: auto;
+}
+
+.toolbar-button {
+  padding: .4rem .6rem;
+  color: #e3edff;
+  white-space: nowrap;
+}
+
+.toolbar-button:hover:not(:disabled) {
+  background: #274873;
+  color: #fff;
+}
+
+.toolbar-button i,
+.run-button i {
+  margin-right: .25rem;
+}
+
+.run-button {
+  min-width: 76px;
+  padding: .42rem .75rem;
+  border-color: transparent;
+  background: #abcaff;
+  color: #122d5d;
+}
+
+.run-button:hover:not(:disabled) {
+  background: #c6daff;
+  color: #122d5d;
+}
+
+.run-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.run-footer-row,
+.run-state,
+.runtime {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .55rem;
+}
+
+.run-footer-row {
+  justify-content: space-between;
+  min-height: 48px;
+  padding-block: .35rem;
+}
+
+.run-state,
+.runtime {
+  min-width: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.status-dot {
+  width: .55rem;
+  height: .55rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #889bb5;
+}
+
+.status-dot.completed { background: var(--accent); }
+.status-dot.running, .status-dot.cancelling { background: #ad6e19; }
+.status-dot.failed { background: var(--danger); }
+
+.footer-button {
+  padding: .15rem .4rem;
+  color: var(--accent);
+  font-size: .8rem;
+}
+
+.footer-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.run-log-details {
+  margin-top: .25rem;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.run-log-details summary {
+  width: fit-content;
+  padding: .2rem .3rem;
+  cursor: pointer;
+}
+
+.simulation-log {
+  max-height: 23vh;
+  margin: .25rem 0 0;
+  overflow: auto;
+  padding: .65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  font: .75rem/1.5 var(--mono);
+  white-space: pre-wrap;
+}
+
+.simulation-error {
+  max-height: 18vh;
+  overflow: auto;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 840px) {
+  .file-label {
+    display: none;
   }
+}
+
+@media (max-width: 600px) {
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .app-brand {
+    gap: .4rem;
+    font-size: 1.1rem;
+  }
+
+  .toolbar-button {
+    padding-inline: .4rem;
+  }
+}
 </style>

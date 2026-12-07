@@ -1,5 +1,5 @@
 <template>
-  <div class="d-flex flex-row">
+  <div class="d-flex flex-wrap align-items-start component-list">
     <emr-brief
       v-for="(emr, index) in emrs"
       :key="index"
@@ -29,5 +29,5 @@ export default {
 </script>
 
 <style scoped>
-
+.component-list { gap: .45rem; }
 </style>

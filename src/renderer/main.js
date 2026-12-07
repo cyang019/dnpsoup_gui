@@ -6,8 +6,9 @@ import router from './router'
 import store from './store'
 
 import 'bootstrap-css-only/css/bootstrap.min.css'
+import '../../resources/font-awesome-icons/css/all.min.css'
+import './workspace.css'
 
-if (!process.env.IS_WEB) Vue.use(require('vue-electron'))
 Vue.http = Vue.prototype.$http = axios
 Vue.config.productionTip = false
 

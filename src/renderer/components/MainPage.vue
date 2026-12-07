@@ -1,21 +1,15 @@
 <template>
-  <div id="home" class="d-flex flex-column">
-    <div id="parameters"
-      class="h-70 d-flex flex-fill flex-row m-0 p-0"
-    >
-      <div class="w-75 m-2 p-0">
-        <working-area/>
+  <div id="home">
+    <control-area @result-ready="latestResult = $event">
+      <div ref="workspace" class="workspace-scroll">
+        <div id="parameters" class="workspace-grid">
+          <main class="workspace-editor">
+            <working-area :latest-result="latestResult" @panel-change="scrollToPanel"/>
+          </main>
+          <summary-area/>
+        </div>
       </div>
-      <div class="w-25 m-2 p-1">
-        <summary-area/>
-      </div>
-    </div>
-    <div class="d-flex flex-fill">
-      <info-area></info-area>
-    </div>
-    <div class="h-10">
-      <control-area></control-area>
-    </div>
+    </control-area>
   </div>
 </template>
 
@@ -23,28 +17,55 @@
 import WorkingArea from './WorkingArea.vue'
 import SummaryArea from './SummaryArea.vue'
 import ControlArea from './ControlArea.vue'
-import InfoArea from './InfoArea.vue'
 
 export default {
   name: 'main-page',
+  data () {
+    return { latestResult: '' }
+  },
   components: {
     WorkingArea,
     SummaryArea,
-    ControlArea,
-    InfoArea
+    ControlArea
+  },
+  methods: {
+    scrollToPanel () {
+      if (this.$refs.workspace) this.$refs.workspace.scrollTop = 0
+    }
   }
 }
 </script>
 
 <style scoped>
-  #home {
-    width: 100%;
-    height: 100%;
-    overflow: auto;
-    min-width: 200px;
-  }
+#home {
+  min-width: 0;
+}
 
-  #parameters {
-    overflow: auto;
+.workspace-scroll {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 255px);
+  align-items: start;
+  gap: 18px;
+  max-width: 1536px;
+  margin: 0 auto;
+  padding: 20px clamp(12px, 2.15vw, 30px) 28px;
+}
+
+.workspace-editor {
+  min-width: 0;
+}
+
+@media (max-width: 820px) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding-top: 12px;
   }
+}
 </style>

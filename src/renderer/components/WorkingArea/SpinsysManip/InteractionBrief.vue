@@ -1,37 +1,27 @@
 <template>
-  <div id="spin-brief">
-    <div
+  <div class="interaction-brief">
+    <button
       v-if="!showDetails"
-      class='brief rounded align-middle text-center border border-secondary text-secondary'
+      type="button"
+      class="interaction-chip"
       @click="showDetails=true"
     >
-      <span class="p-1">[{{genIndicesRepresentation()}}] {{this.interaction.name}}</span>
-    </div>
-    <div v-else
-      class='details rounded align-middle text-center border border-primary text-primary'
-    >
-      <div class="container">
-        <div class="col">
-          <div class="row p-1 brief-header text-left" @click="showDetails=false">
-            <span class="p-1">[{{genIndicesRepresentation()}}] {{interaction.name}}</span>
-          </div>
-          <div class="row p-1" v-if="hasEllipsoid">
-            <span>
-              xx: {{interaction.entries.x}}, yy: {{interaction.entries.y}}, zz: {{interaction.entries.z}}
-            </span>
-          </div>
-          <div class="row p-1" v-if="hasEuler">
-            Euler: {{interaction.entries.euler.alpha}}, {{interaction.entries.euler.beta}}, {{interaction.entries.euler.gamma}}
-          </div>
-          <div class="row">
-            <div class="col-8"></div>
-            <div class="col-4 p-1 align-middle">
-              <span @click="removeInteraction(interaction.id)">
-                <i class="far fa-trash-alt delete"></i>
-              </span>
-            </div>
-          </div>
-        </div>
+      <span class="interaction-ids">{{ genIndicesRepresentation() }}</span> {{ interaction.name }}
+    </button>
+    <div v-else class="card interaction-details">
+      <button type="button" class="interaction-chip mb-2" @click="showDetails=false">
+        <span class="interaction-ids">{{ genIndicesRepresentation() }}</span> {{ interaction.name }}
+      </button>
+      <div v-if="hasEllipsoid">
+        xx: {{ interaction.entries.x }}, yy: {{ interaction.entries.y }}, zz: {{ interaction.entries.z }}
+      </div>
+      <div v-if="hasEuler">
+        Euler: {{ interaction.entries.euler.alpha }}, {{ interaction.entries.euler.beta }}, {{ interaction.entries.euler.gamma }}
+      </div>
+      <div class="d-flex justify-content-end">
+        <button type="button" class="btn btn-light btn-sm" aria-label="Delete interaction" @click="removeInteraction(interaction.id)">
+          <i class="far fa-trash-alt" aria-hidden="true"></i>
+        </button>
       </div>
     </div>
   </div>
@@ -63,37 +53,32 @@ export default {
 </script>
 
 <style scoped>
-.delete {
-  cursor: pointer;
+.interaction-brief {
+  min-width: 0;
+  margin: .15rem .3rem .15rem 0;
 }
 
-.brief {
-  font-size: 0.8rem;
-  height: 1.4rem;
-  width: 8rem;
-  margin: 1px 2px;
+.interaction-chip {
+  min-height: 30px;
+  padding: .25rem .58rem;
+  border: 1px solid #cddde5;
+  border-radius: 7px;
+  background: #eff5fa;
+  color: #254f70;
+  font-weight: 650;
 }
 
-.brief-header {
-  background-color: #efefef;
+.interaction-chip:hover {
+  border-color: #759ab4;
 }
 
-.details {
-  font-size: 0.8rem;
-  margin: 1px 2px;
-  width: 10rem;
+.interaction-ids {
+  opacity: .8;
+  font: .73rem var(--mono);
 }
 
-.container {
-  padding: 1px;
-}
-
-.col {
-  margin: 0;
-  padding: 0 1px;
-}
-.row {
-  margin: 0;
-  padding: 0;
+.interaction-details {
+  padding: .55rem;
+  font-size: .84rem;
 }
 </style>

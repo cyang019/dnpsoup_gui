@@ -1,5 +1,5 @@
 <template>
-  <div class="d-flex flex-row">
+  <div class="d-flex flex-wrap align-items-start sequence-list">
     <section-abstract
       v-for="(name, index) in sequence" :key="index"
       v-bind:sectionName="name"
@@ -31,5 +31,5 @@ export default {
 </script>
 
 <style scoped>
-
+.sequence-list { gap: .45rem; }
 </style>
