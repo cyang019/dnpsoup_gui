@@ -47,7 +47,8 @@ async function createEditor () {
   return { wrapper, editor }
 }
 
-const output = () => JSON.parse(config.serializeConfiguration(store.state))
+// What the editor holds, as JSON, whether or not the simulator would accept it.
+const output = () => JSON.parse(JSON.stringify(config.editorInput(store.state)))
 
 function pulseSequence () {
   return {
@@ -63,6 +64,37 @@ function pulseSequence () {
     sequence: ['loop']
   }
 }
+
+// A complete input the simulator accepts, with the pulse sequence above.
+function validInput () {
+  return {
+    spinsys: {
+      euler: { alpha: 0, beta: 0, gamma: 0 },
+      spins: {
+        0: { type: 'e', x: 0, y: 0, z: 0, t1: 1e-3, t2: 1e-6 },
+        1: { type: 'H1', x: 0, y: 0, z: 4, t1: 10, t2: 1e-3 }
+      },
+      interactions: [
+        { name: 'shielding', id: 7, entries: { id: 0, x: 2.0032, y: 2.0032, z: 2.0032, euler: { alpha: 0, beta: 0, gamma: 0 } } },
+        { name: 'hyperfine', id: 3, entries: { id1: 0, id2: 1 } }
+      ],
+      irradiation: ['e', 'H']
+    } as Record<string, any>,
+    pulseseq: pulseSequence() as Record<string, any>,
+    settings: {
+      euler: { alpha: 0, beta: 0, gamma: 0 },
+      ncores: 1,
+      acq: 'H1',
+      Magnet: { b0: 9.4 },
+      Gyrotron: { em_frequency: 263e9 },
+      Probe: { mas_frequency: 0, temperature: 100, mas_increment: 1e-5 },
+      task: 'Intensity'
+    } as Record<string, any>
+  }
+}
+
+// Opens `input` in the editor and returns the problems it lists.
+const open = (input: unknown) => config.loadConfiguration(store, JSON.stringify(input))
 
 test('pulse JSON round trips with chirp, phase reset, and EMR offsets', async () => {
   await createEditor()
@@ -103,7 +135,7 @@ test('2D scan import and export preserve each spin and range', async () => {
 
 test('invalid pulse references fail load and save with the offending name', async () => {
   await createEditor()
-  config.loadPulseseq(store, pulseSequence())
+  assert.deepEqual(open(validInput()), [])
   const valid = config.serializeConfiguration(store.state)
   const badSequence = JSON.parse(valid)
   badSequence.pulseseq.sections.loop.names = ['missing']
@@ -147,8 +179,7 @@ test('renames retain pulse references and deletion protects dependent sections',
 
 test('Run uses the Save snapshot and displays the reported result', async () => {
   const { wrapper, editor } = await createEditor()
-  store.dispatch('SimSettings/setTaskName', 'Intensity')
-  config.loadPulseseq(store, pulseSequence())
+  open(validInput())
   const input = editor.prepareOutput()
   const calls: unknown[][] = []
   ipc.invoke = async (...args) => {
@@ -181,7 +212,7 @@ test('Run asks the user to choose a task without launching the simulator', async
 
 test('Save and Load pass the configuration through the main process', async () => {
   const { editor } = await createEditor()
-  config.loadPulseseq(store, pulseSequence())
+  open(validInput())
   const saved = editor.prepareOutput()
   const calls: unknown[][] = []
   ipc.invoke = async (...args) => {
@@ -208,7 +239,7 @@ test('Run uses the bundled executable after clearing a custom selection', async 
     return { status: 'completed', resultPath: '/run/simulation.result' }
   }
   const { editor } = await createEditor()
-  store.dispatch('SimSettings/setTaskName', 'Intensity')
+  open(validInput())
   assert.equal(editor.executable, '/custom/dnpsoup_exec')
   assert.equal(editor.bundledExecutable, bundledExecutable)
 
@@ -223,7 +254,7 @@ test('Run uses the bundled executable after clearing a custom selection', async 
 
 test('Cancel leaves the run active until the simulator stops', async () => {
   const { editor } = await createEditor()
-  store.dispatch('SimSettings/setTaskName', 'Intensity')
+  open(validInput())
   editor.executable = '/local/dnpsoup_exec'
   let finishRun: (result: unknown) => void = () => {}
   const calls: unknown[] = []
@@ -244,4 +275,151 @@ test('Cancel leaves the run active until the simulator stops', async () => {
   assert.deepEqual(calls, ['simulation:run', 'simulation:cancel'])
   assert.equal(editor.runStatus, 'cancelled')
   assert.equal(editor.runActive, false)
+})
+
+test('a file round trips with its custom relaxation, gamma angles and interaction ids', async () => {
+  await createEditor()
+  const input = validInput()
+  input.spinsys['custom-relaxation'] = [
+    { t: 0.5, operator: [{ scale: 1, terms: [{ id: 0, type: 'z' }, { id: 1, type: 'z' }] }] }
+  ]
+  input.settings.task = 'PowderIntensity'
+  input.settings.euler_scheme = { zcw: 3, sphere: 1, gamma_cnt: 4 }
+  input.settings.averaging_scheme = 'simple'
+  input.settings.Probe.magic_angle = 0.9553
+
+  assert.deepEqual(open(input), [])
+  const saved = output()
+  assert.deepEqual(saved.spinsys['custom-relaxation'], input.spinsys['custom-relaxation'])
+  assert.deepEqual(saved.settings.euler_scheme, { zcw: 3, sphere: 1, gamma_cnt: 4 })
+  assert.deepEqual(saved.spinsys.interactions.map((i: any) => i.id), [7, 3])
+  assert.equal(saved.settings.averaging_scheme, 'simple')
+  assert.equal(saved.settings.Probe.magic_angle, 0.9553)
+
+  // A new interaction gets a free id, not one a loaded interaction has.
+  store.dispatch('spinsys/addTwoSpinInteraction', { name: 'dipole', spinId1: 0, spinId2: 1 })
+  const ids = output().spinsys.interactions.map((i: any) => i.id)
+  assert.equal(new Set(ids).size, 3)
+})
+
+test('other spellings the engine reads are saved in the editor spelling', async () => {
+  await createEditor()
+  const input = validInput()
+  delete input.settings.Magnet
+  delete input.settings.Gyrotron
+  input.settings.b0 = 3.35
+  input.settings.em_frequency = 94e9
+  input.settings.task = 'FieldProfile'
+  input.settings.euler_scheme = { zcw: 2 }
+  input.settings['task details'] = { fields: [3.34, 3.35, 3.36] }
+  input.spinsys.spins[1] = { type: 'H1', x: 0, y: 0, z: 4, T1: 10 }
+
+  assert.deepEqual(open(input), [])
+  const saved = output()
+  assert.equal(saved.settings.Magnet.b0, 3.35)
+  assert.equal(saved.settings.Gyrotron.em_frequency, 94e9)
+  assert.deepEqual(saved.settings.fields, [3.34, 3.35, 3.36])
+  assert.deepEqual(saved.spinsys.spins[1], { type: 'H1', x: 0, y: 0, z: 4, t1: 10 })
+})
+
+test('a scan without a spin channel leaves the spin out', async () => {
+  await createEditor()
+  const input = validInput()
+  input.settings.task = 'scan1d'
+  input.settings.euler_scheme = { zcw: 2, sphere: 0 }
+  input.settings['task details'] = { type: 'EmrLength', name: 'chirp', range: { begin: 1, end: 5, step: 1 } }
+  assert.deepEqual(open(input), [])
+  assert.deepEqual(output().settings['task details'], input.settings['task details'])
+
+  store.dispatch('SimSettings/setScanType', 'GammaB1')
+  store.dispatch('SimSettings/setScanName', 'source')
+  const editorInput = config.editorInput(store.state)
+  assert.equal('spin' in editorInput.settings['task details'], false)
+  assert.deepEqual(config.configurationProblems(editorInput),
+    ['settings › task details › spin: a GammaB1 scan needs a spin channel.'])
+})
+
+test('Save is blocked and lists the problems the simulator would refuse', async () => {
+  const { editor } = await createEditor()
+  open(validInput())
+  store.dispatch('SimSettings/setNumCores', 0)
+  store.dispatch('SimSettings/setAcq', 'C13')
+  let saved = false
+  ipc.invoke = async channel => { saved ||= channel === 'configuration:save'; return undefined }
+
+  await editor.saveToFileClicked()
+  assert.equal(saved, false)
+  assert.match(editor.problemsTitle, /Not saved: 1 problem/)
+  assert.deepEqual(editor.problems, ['settings › ncores: must be >= 1.'])
+
+  // The rules across the document are checked once the schema passes.
+  store.dispatch('SimSettings/setNumCores', 1)
+  await editor.saveToFileClicked()
+  assert.deepEqual(editor.problems, ['settings › acq: "C13" is not a spin type in the spin system.'])
+  store.dispatch('SimSettings/setAcq', 'H1')
+  editor.checkInput()
+  assert.deepEqual(editor.problems, [])
+  await editor.saveToFileClicked()
+  assert.equal(saved, true)
+})
+
+test('Save asks for a task before anything else', async () => {
+  const { editor } = await createEditor()
+  open(validInput())
+  store.dispatch('SimSettings/setTaskName', 'Default')
+  await editor.saveToFileClicked()
+  assert.deepEqual(editor.problems, ['settings › task: choose a simulation task in Settings.'])
+})
+
+test('Run refuses an input with problems without launching the simulator', async () => {
+  const { editor } = await createEditor()
+  open(validInput())
+  store.dispatch('SimSettings/setMagneticField', -1)
+  editor.executable = '/local/dnpsoup_exec'
+  let invoked = false
+  ipc.invoke = async () => { invoked = true; return undefined }
+
+  await editor.runClicked()
+  assert.equal(invoked, false)
+  assert.equal(editor.runStatus, 'failed')
+  assert.match(editor.problemsTitle, /Not run/)
+  assert.deepEqual(editor.problems, ['settings › Magnet › b0: must be > 0.'])
+
+  // Fixing the input clears the list and the refusal in the status bar.
+  store.dispatch('SimSettings/setMagneticField', 9.4)
+  editor.checkInput()
+  assert.deepEqual(editor.problems, [])
+  assert.equal(editor.runError, '')
+})
+
+test('Load opens a file with problems and lists them', async () => {
+  const { editor } = await createEditor()
+  const input = validInput()
+  input.settings.ncores = 0
+  input.settings.unknown_option = true
+  delete input.spinsys.spins[0].x
+  ipc.invoke = async channel => channel === 'configuration:open' ? JSON.stringify(input) : undefined
+
+  await editor.loadFromFileClicked()
+  assert.match(editor.problemsTitle, /Opened, with 4 problems/)
+  assert.deepEqual(editor.problems, [
+    'spinsys › spins › 0: missing "x".',
+    'settings: "unknown_option" is not an allowed key.',
+    'settings › ncores: must be >= 1.',
+    'settings › unknown_option: the editor does not keep this; Save will leave it out.'
+  ])
+  assert.equal(store.state.spinsys.spins.length, 2)
+  assert.equal(output().settings.Magnet.b0, 9.4)
+})
+
+test('Load leaves the editor unchanged when the file is not an input', async () => {
+  const { editor } = await createEditor()
+  open(validInput())
+  const before = config.serializeConfiguration(store.state)
+  for (const content of ['{ not json', '[1, 2]']) {
+    ipc.invoke = async channel => channel === 'configuration:open' ? content : undefined
+    await editor.loadFromFileClicked()
+    assert.match(editor.problemsTitle, /Could not open/)
+    assert.equal(config.serializeConfiguration(store.state), before)
+  }
 })

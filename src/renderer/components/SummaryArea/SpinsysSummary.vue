@@ -5,6 +5,9 @@
     <dl class="summary-fields">
       <div><dt>Spins</dt><dd>{{ spins.length }}</dd></div>
       <div><dt>Interactions</dt><dd>{{ interactions.length }}</dd></div>
+      <div v-if="customRelaxation.length > 0" title="Kept from the loaded file and saved unchanged">
+        <dt>Custom relaxation</dt><dd>{{ customRelaxation.length }} (from file)</dd>
+      </div>
     </dl>
   </section>
 </template>
@@ -15,7 +18,7 @@ import { mapState } from 'vuex'
 export default {
   name: 'spinsys-summary',
   computed: {
-    ...mapState('spinsys', ['spins', 'interactions']),
+    ...mapState('spinsys', ['spins', 'interactions', 'customRelaxation']),
     composition () {
       const counts = new Map()
       for (const spin of this.spins) {

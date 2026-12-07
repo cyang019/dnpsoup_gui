@@ -10,6 +10,7 @@ on:
       - 'eslint.config.mjs'
       - 'tsconfig*.json'
       - 'package*.json'
+      - 'schema/**'
       - 'scripts/**'
       - 'src/**'
       - 'tests/**'
@@ -29,6 +30,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       DNPSOUP_SOURCE_DIR: ${{ github.workspace }}/native-source
+      # Tests open every example and compare schema/ with the SDK's.
+      DNPSOUP_EXAMPLES: ${{ github.workspace }}/native-source/examples
+      DNPSOUP_PYTHON_SCHEMA: ${{ github.workspace }}/sdk/schema
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     defaults:
       run:
@@ -40,9 +44,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: cyang019/dnpsoup
-          ref: 61421acd0ad263713fbf02bb680bfabd1f1b2561
+          ref: a2c1378ee35c434328ab61bd7d078d6089364d7e
           submodules: recursive
           path: native-source
+      # Update together with schema/ when the SDK publishes a new schema.
+      - uses: actions/checkout@v4
+        with:
+          repository: cyang019/dnpsoup-python
+          ref: 96bcbaecca44fdcd55bfe7c3fabf7c0931ad8cbc
+          path: sdk
+          sparse-checkout: schema
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

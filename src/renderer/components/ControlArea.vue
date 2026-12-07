@@ -34,6 +34,20 @@
 
     <footer class="run-footer">
       <div class="run-footer-inner">
+        <section v-if="problems.length" class="input-problems" role="alert" aria-labelledby="input-problems-title">
+          <div class="input-problems-header">
+            <strong id="input-problems-title">{{ problemsTitle }}</strong>
+            <div>
+              <button v-if="problemsCheckable" class="btn btn-sm footer-button" @click="checkInput">Check again</button>
+              <button class="btn btn-sm footer-button" aria-label="Dismiss problems" @click="clearProblems">
+                <i class="fas fa-times" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <ul class="input-problems-list">
+            <li v-for="problem in problems" :key="problem">{{ problem }}</li>
+          </ul>
+        </section>
         <details v-if="runLog" class="run-log-details">
           <summary>Simulation log</summary>
           <pre class="simulation-log" tabindex="0">{{ runLog }}</pre>
@@ -72,7 +86,12 @@
 
 <script>
 import { mapState } from 'vuex'
-import { loadConfiguration, resetConfiguration, serializeConfiguration } from '../simulation-config'
+import {
+  configurationProblems, editorInput, InputProblems, loadConfiguration, resetConfiguration, serializeConfiguration
+} from '../simulation-config'
+
+// Shown in the status bar while the problem list explains why Run refused.
+const RUN_REFUSED = 'The input has problems; the list above says what to fix.'
 
 export default {
   name: 'control-area',
@@ -85,7 +104,11 @@ export default {
       runStatus: '',
       runError: '',
       runLog: '',
-      resultPath: ''
+      resultPath: '',
+      // What is wrong with the input, shown above the status bar.
+      problems: [],
+      problemsTitle: '',
+      problemsCheckable: false
     }
   },
   computed: {
@@ -109,29 +132,65 @@ export default {
     if (this.removeLogListener) this.removeLogListener()
   },
   methods: {
+    // The input as JSON; throws InputProblems when the simulator would refuse it.
     prepareOutput () {
       return serializeConfiguration(this.$store.state)
     },
+    // Opens a file in the editor and returns what is wrong with it.
     prepareInput (content) {
-      loadConfiguration(this.$store, content)
+      return loadConfiguration(this.$store, content)
+    },
+    showProblems (title, problems, checkable = true) {
+      this.problemsTitle = title
+      this.problems = problems
+      this.problemsCheckable = checkable
+    },
+    clearProblems () {
+      this.showProblems('', [], false)
+      if (this.runError === RUN_REFUSED) {
+        this.runError = ''
+        this.runStatus = ''
+      }
+    },
+    checkInput () {
+      const problems = configurationProblems(editorInput(this.$store.state))
+      if (problems.length) {
+        this.showProblems(`${problems.length} ${problems.length === 1 ? 'problem' : 'problems'} to fix before Save or Run`, problems)
+      } else {
+        this.clearProblems()
+      }
     },
     async saveToFileClicked () {
       try {
-        await window.dnpsoupDesktop.saveConfiguration(this.prepareOutput())
-      } catch (err) {
-        alert(err.message)
+        const output = this.prepareOutput()
+        this.clearProblems()
+        await window.dnpsoupDesktop.saveConfiguration(output)
+      } catch (error) {
+        if (error instanceof InputProblems) {
+          this.showProblems(`Not saved: ${error.problems.length} ${error.problems.length === 1 ? 'problem' : 'problems'} to fix first`, error.problems)
+        } else {
+          this.showProblems('Not saved', [error.message], false)
+        }
       }
     },
     async loadFromFileClicked () {
+      let content
       try {
-        const content = await window.dnpsoupDesktop.openConfiguration()
-        if (content !== null) this.prepareInput(content)
-      } catch (err) {
-        alert(err.message)
+        content = await window.dnpsoupDesktop.openConfiguration()
+        if (content === null) return
+        const problems = this.prepareInput(content)
+        if (problems.length) {
+          this.showProblems(`Opened, with ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`, problems)
+        } else {
+          this.clearProblems()
+        }
+      } catch (error) {
+        this.showProblems('Could not open the file; the editor is unchanged', [error.message], false)
       }
     },
     resetClicked () {
       resetConfiguration(this.$store)
+      this.clearProblems()
     },
     appendRunLog (text) {
       this.runLog = (this.runLog + text).slice(-48 * 1024)
@@ -171,7 +230,15 @@ export default {
         if (!task || task === 'Default') {
           throw new Error('Choose a simulation task under Settings → Task Settings. Select Intensity for a quick check.')
         }
-        const input = this.prepareOutput()
+        let input
+        try {
+          input = this.prepareOutput()
+        } catch (error) {
+          if (!(error instanceof InputProblems)) throw error
+          this.showProblems(`Not run: ${error.problems.length} ${error.problems.length === 1 ? 'problem' : 'problems'} to fix first`, error.problems)
+          throw new Error(RUN_REFUSED, { cause: error })
+        }
+        this.clearProblems()
         if (!this.executable && !await this.chooseExecutable()) return
         this.runStatus = 'running'
         const run = await window.dnpsoupDesktop.runSimulation(input)
@@ -374,6 +441,31 @@ export default {
   max-height: 18vh;
   overflow: auto;
   white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.input-problems {
+  margin-top: .45rem;
+  padding: .5rem .65rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 6%, var(--surface));
+  font-size: .82rem;
+}
+
+.input-problems-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--danger);
+}
+
+.input-problems-list {
+  max-height: 22vh;
+  margin: .25rem 0 0;
+  padding-left: 1.2rem;
+  overflow: auto;
   overflow-wrap: anywhere;
 }
 

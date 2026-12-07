@@ -8,7 +8,18 @@ function loadDefaultMagnets () {
   return defaultMagnets
 }
 
+// A field profile sweeps either a range or a list of values; editing a range
+// replaces a list read from a file.
+function clearSweepLists (state) {
+  state.simulation.task.taskDetails.fields = []
+  state.simulation.task.taskDetails.emrs = []
+}
+
 const state = {
+  // Settings the editor has no form for, kept from a loaded file and saved
+  // unchanged: averaging_scheme and Probe.magic_angle.
+  passthrough: {},
+
   sample: {
     euler: {
       alpha: 0.0,
@@ -18,7 +29,9 @@ const state = {
     eulerOption: '',
     eulerScheme: {
       zcw: 0,
-      sphere: 0
+      sphere: 0,
+      // Gamma angles per (alpha, beta); null leaves it to the engine.
+      gammaCnt: null
     },
     eulers: []
   },
@@ -175,6 +188,7 @@ const getters = {
 
 const mutations = {
   resetSimSettings: (state) => {
+    state.passthrough = {}
     state.sample = {
       euler: {
         alpha: 0.0,
@@ -184,7 +198,8 @@ const mutations = {
       eulerOption: '',
       eulerScheme: {
         zcw: 0,
-        sphere: 0
+        sphere: 0,
+        gammaCnt: null
       },
       eulers: []
     }
@@ -294,6 +309,7 @@ const mutations = {
   },
 
   setEmrRangeBegin: (state, value) => {
+    clearSweepLists(state)
     state.simulation.task.taskDetails.fieldRange = {
       begin: 0,
       end: 0,
@@ -303,6 +319,7 @@ const mutations = {
   },
 
   setEmrRangeEnd: (state, value) => {
+    clearSweepLists(state)
     state.simulation.task.taskDetails.fieldRange = {
       begin: 0,
       end: 0,
@@ -312,6 +329,7 @@ const mutations = {
   },
 
   setEmrRangeStep: (state, value) => {
+    clearSweepLists(state)
     state.simulation.task.taskDetails.fieldRange = {
       begin: 0,
       end: 0,
@@ -332,6 +350,7 @@ const mutations = {
   },
 
   setFieldRangeBegin: (state, value) => {
+    clearSweepLists(state)
     state.simulation.task.taskDetails.emrRange = {
       begin: 0,
       end: 0,
@@ -341,6 +360,7 @@ const mutations = {
   },
 
   setFieldRangeEnd: (state, value) => {
+    clearSweepLists(state)
     state.simulation.task.taskDetails.emrRange = {
       begin: 0,
       end: 0,
@@ -350,6 +370,7 @@ const mutations = {
   },
 
   setFieldRangeStep: (state, value) => {
+    clearSweepLists(state)
     state.simulation.task.taskDetails.emrRange = {
       begin: 0,
       end: 0,
@@ -452,6 +473,16 @@ const mutations = {
   },
   setEulerZCWPowderSphere: (state, value) => {
     state.sample.eulerScheme.sphere = parseInt(value)
+  },
+  setPassthrough: (state, values) => {
+    state.passthrough = JSON.parse(JSON.stringify(values || {}))
+  },
+  setSweepLists: (state, { fields = [], emrs = [] }) => {
+    state.simulation.task.taskDetails.fields = [...fields]
+    state.simulation.task.taskDetails.emrs = [...emrs]
+  },
+  setEulerGammaCount: (state, value) => {
+    state.sample.eulerScheme.gammaCnt = value == null || value === '' ? null : parseInt(value)
   },
   appendEuler: (state, euler) => {
     state.sample.eulers.push(Object.assign({}, euler))
@@ -604,6 +635,15 @@ const actions = {
   },
   setEulerZCWPowderSphere ({ commit }, value) {
     commit('setEulerZCWPowderSphere', value)
+  },
+  setPassthrough ({ commit }, values) {
+    commit('setPassthrough', values)
+  },
+  setSweepLists ({ commit }, lists) {
+    commit('setSweepLists', lists)
+  },
+  setEulerGammaCount ({ commit }, value) {
+    commit('setEulerGammaCount', value)
   },
   addEuler ({ commit }, euler) {
     commit('appendEuler', euler)

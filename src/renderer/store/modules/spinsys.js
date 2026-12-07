@@ -9,6 +9,8 @@ function initDefaultSpinState () {
     },
     interactions: [],
     irradiation: [],
+    // Kept from a loaded file and saved unchanged; the editor does not edit it.
+    customRelaxation: [],
     spins: [],
     spinIds: [],
     spinGroups: [],
@@ -20,6 +22,19 @@ function initDefaultSpinState () {
 
     defaultEllipsoidAngles: defaultEllipsoidAngles
   }
+}
+
+// An interaction keeps the id it was given (e.g. read from a file) unless
+// another interaction has it; otherwise it gets the next free one.
+function claimInteractionId (state, wanted) {
+  const taken = id => state.interactions.some(interaction => interaction.id === id)
+  if (Number.isInteger(wanted) && !taken(wanted)) {
+    return wanted
+  }
+  while (taken(state.interactionId)) {
+    ++state.interactionId
+  }
+  return state.interactionId++
 }
 
 function idNotInEntries (entries, spinId) {
@@ -66,46 +81,18 @@ const mutations = {
   newOneSpinInteraction: (state, payload) => {
     let spin = state.spins.find(spin => spin.id === payload.spinId)
     let interaction = {
-      'name': (spin.spinType === 'e') ? 'shielding' : 'csa',
-      'id': parseInt(state.interactionId)
+      'name': payload.name || ((spin.spinType === 'e') ? 'shielding' : 'csa'),
+      'id': claimInteractionId(state, payload.id)
     }
-    while (true) {
-      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
-      if (found === -1) {
-        break
-      } else {
-        ++state.interactionId
-      }
-    }
-
-    interaction['id'] = parseInt(state.interactionId)
     interaction.entries = Object.assign({}, payload.tensor)
     interaction.entries.id = parseInt(payload.spinId)
     interaction.entries.euler = Object.assign({}, payload.euler)
-
-    while (true) {
-      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
-      if (found === -1) {
-        break
-      } else {
-        ++state.interactionId
-      }
-    }
     state.interactions.push(interaction)
   },
   newTwoSpinInteraction: (state, payload) => {
-    while (true) {
-      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
-      if (found === -1) {
-        break
-      } else {
-        ++state.interactionId
-      }
-    }
-
     let interaction = {
       'name': payload.name,
-      'id': parseInt(state.interactionId),
+      'id': claimInteractionId(state, payload.id),
       'entries': {}
     }
     if (payload.hasOwnProperty('value')) { // scalar
@@ -114,15 +101,6 @@ const mutations = {
 
     interaction.entries.id1 = parseInt(payload.spinId1)
     interaction.entries.id2 = parseInt(payload.spinId2)
-
-    while (true) {
-      let found = state.interactions.findIndex(interaction => interaction.id === state.interactionId)
-      if (found === -1) {
-        break
-      } else {
-        ++state.interactionId
-      }
-    }
     state.interactions.push(interaction)
   },
   deleteInteraction: (state, interactionId) => {
@@ -137,6 +115,9 @@ const mutations = {
   resetSpinGroups: (state) => {
     state.spinGroups = []
   },
+  setCustomRelaxation: (state, terms) => {
+    state.customRelaxation = JSON.parse(JSON.stringify(terms || []))
+  },
 
   resetSpinsys: (state) => {
     state.euler = {alpha: 0.0, beta: 0.0, gamma: 0.0}
@@ -145,6 +126,7 @@ const mutations = {
     state.spinIds = []
     state.interactions = []
     state.irradiation = []
+    state.customRelaxation = []
     state.spinId = 0
     state.interactionId = 0
   },
@@ -198,6 +180,9 @@ const actions = {
   },
   resetSpinGroups ({ commit }) {
     commit('resetSpinGroups')
+  },
+  setCustomRelaxation ({ commit }, terms) {
+    commit('setCustomRelaxation', terms)
   },
   resetSpinsys ({ commit }) {
     commit('resetSpinsys')

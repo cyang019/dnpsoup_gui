@@ -49,6 +49,13 @@ completed result and the JSON input used for that run.
 After a successful run, the **Results** tab opens with the value or plot.
 Use **Open Result File** there to view a result from a previous run.
 
+Save and Run check the input against the DNPSOUP input schema shared with the
+simulator and [dnpsoup-python](https://github.com/cyang019/dnpsoup-python), plus the rules
+the schema cannot express (references between spins, pulses and settings; scan
+ranges). If anything is wrong, they list the problems above the status bar and do
+not write or run the file. **Load** opens a file even when it has problems and lists
+them, including anything the editor cannot keep.
+
 For a development build or a custom simulator, click **Choose Executable** and
 select your local `dnpsoup_exec`. The app remembers the selection. In a package
 that includes DNPSoup, **Use Bundled Executable** clears that override.
@@ -83,9 +90,14 @@ npm run typecheck
 npm run lint
 ```
 
+`npm test` opens every complete input in DNPSoup's `examples/` (a sibling checkout,
+or `DNPSOUP_EXAMPLES`) and checks that each saves with all its values. It also checks
+that `schema/` matches dnpsoup-python's (a sibling checkout, or `DNPSOUP_PYTHON_SCHEMA`).
+After updating `schema/`, run `npm run schema:types`; see [schema/README.md](schema/README.md).
+
 ---
 
 Built with [Electron](https://www.electronjs.org/), [Vue 3](https://vuejs.org/) and
 [electron-vite](https://electron-vite.org/). The main process (`src/main`), the preload
-bridge (`src/preload`) and the input-file code (`src/renderer/simulation-config.ts`) are
-TypeScript; tests use [Vitest](https://vitest.dev/).
+bridge (`src/preload`) and the input-file code (`src/renderer/simulation-config.ts`, `src/shared`) are
+TypeScript, with [Ajv](https://ajv.js.org/) for the schema; tests use [Vitest](https://vitest.dev/).
