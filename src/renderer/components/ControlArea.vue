@@ -10,6 +10,21 @@
           <button class="btn btn-sm toolbar-button" :disabled="runActive" @click="loadFromFileClicked">
             <i class="far fa-folder-open" aria-hidden="true"></i> Load<span class="file-label"> from File</span>
           </button>
+          <div ref="examplesMenu" class="examples-menu" @keydown.esc="examplesOpen = false" @focusout="examplesFocusOut">
+            <button class="btn btn-sm toolbar-button" :disabled="runActive" aria-haspopup="true"
+              :aria-expanded="examplesOpen" aria-controls="examples-list" @click="examplesOpen = !examplesOpen">
+              <i class="fas fa-flask" aria-hidden="true"></i> Examples
+              <i class="fas fa-caret-down" aria-hidden="true"></i>
+            </button>
+            <ul v-if="examplesOpen" id="examples-list" class="examples-list" aria-label="Example inputs">
+              <li v-for="example in examples" :key="example.source">
+                <button type="button" class="example-item" @click="openExample(example)">
+                  <strong>{{ example.title }}</strong>
+                  <span>{{ example.description }}</span>
+                </button>
+              </li>
+            </ul>
+          </div>
           <button class="btn btn-sm toolbar-button" @click="saveToFileClicked">
             <i class="far fa-save" aria-hidden="true"></i> Save<span class="file-label"> to File</span>
           </button>
@@ -86,6 +101,7 @@
 
 <script>
 import { mapState } from 'vuex'
+import { examples } from '../examples'
 import {
   configurationProblems, editorInput, InputProblems, loadConfiguration, resetConfiguration, serializeConfiguration
 } from '../simulation-config'
@@ -104,6 +120,8 @@ export default {
       runStatus: '',
       runError: '',
       runLog: '',
+      examples,
+      examplesOpen: false,
       resultPath: '',
       // What is wrong with the input, shown above the status bar.
       problems: [],
@@ -133,6 +151,7 @@ export default {
     // fails or is cancelled.
     runActive (active) {
       this.$emit('run-active', active)
+      if (active) this.examplesOpen = false
     }
   },
   beforeUnmount () {
@@ -185,15 +204,32 @@ export default {
       try {
         content = await window.dnpsoupDesktop.openConfiguration()
         if (content === null) return
-        const problems = this.prepareInput(content)
-        if (problems.length) {
-          this.showProblems(`Opened, with ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`, problems)
-        } else {
-          this.clearProblems()
-        }
+        this.openContent(content)
       } catch (error) {
         this.showProblems('Could not open the file; the editor is unchanged', [error.message], false)
       }
+    },
+    // Loads an input like Load from File and lists any problems it has.
+    openContent (content) {
+      const problems = this.prepareInput(content)
+      if (problems.length) {
+        this.showProblems(`Opened, with ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`, problems)
+      } else {
+        this.clearProblems()
+      }
+    },
+    openExample (example) {
+      this.examplesOpen = false
+      if (this.runActive) return
+      try {
+        this.openContent(example.content)
+      } catch (error) {
+        this.showProblems(`Could not open the ${example.title} example; the editor is unchanged`, [error.message], false)
+      }
+    },
+    // Close the menu when focus moves outside it (a click elsewhere, or Tab).
+    examplesFocusOut (event) {
+      if (!this.$refs.examplesMenu?.contains(event.relatedTarget)) this.examplesOpen = false
     },
     resetClicked () {
       resetConfiguration(this.$store)
@@ -348,6 +384,48 @@ export default {
 
 .run-actions {
   margin-left: auto;
+}
+
+.examples-menu {
+  position: relative;
+}
+
+.examples-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(420px, 90vw);
+  margin: 0;
+  padding: .3rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(16 32 56 / 18%);
+}
+
+.example-item {
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  width: 100%;
+  padding: .45rem .6rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.example-item span {
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.example-item:hover,
+.example-item:focus-visible {
+  background: var(--accent-soft);
 }
 
 .toolbar-button {
