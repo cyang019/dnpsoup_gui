@@ -75,22 +75,18 @@
                     {{spinType}}
                   </option>
                 </select>
-                <div class="btn btn-light btn-sm" @click="editAcqOkClicked">
-                  <i class="fas fa-check text-success"></i>    
-                </div>
-                <div class="btn btn-light btn-sm" @click="editAcqCancelClicked">
-                  <i class="fas fa-ban text-danger"></i>    
-                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @click="editAcqCancelClicked">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary" @click="editAcqOkClicked">Save</button>
               </div>
               <div v-else class="d-flex flex-row mb-1">
                 <div>
                   <span>Acquisition: </span>
-                  <span
-                    class="bg-light px-2 py-1 m-1 border border-info rounded"
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                    title="Change the acquired spin" aria-label="Change the acquired spin"
                     @click="editAcqClicked"
                   >
-                    {{stateProbeAcq}}
-                  </span>
+                    {{stateProbeAcq}} <i class="fas fa-pen" aria-hidden="true"></i>
+                  </button>
                 </div>
               </div>
             </div>

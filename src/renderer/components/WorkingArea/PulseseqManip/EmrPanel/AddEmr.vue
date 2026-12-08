@@ -1,14 +1,11 @@
 <template>
-  <btn-add-vertical v-if="!adding" label="Add Component" @click="adding=true"/>
-  <div v-else>
-    <edit-emr
-      :emr="defaultEmr"
-      :emrIndex="0"
-      :purpose="'add'"
-      v-on:edit-emr-finish="adding=false"
-    >
-    </edit-emr>
-  </div>
+  <btn-add-vertical v-if="!adding" label="Add component" @click="adding = true"/>
+  <edit-emr v-else
+    :emr="defaultEmr"
+    :emrIndex="0"
+    :purpose="'add'"
+    @edit-emr-finish="adding = false"
+  />
 </template>
 
 <script>
@@ -26,13 +23,9 @@ export default {
       adding: false,
       defaultEmr: {
         name: '',
-        channels: []
+        channels: [{ spinType: 'e', frequency: 0.0, phase: 0.0, offset: 0.0 }]
       }
     }
   }
 }
 </script>
-
-<style scoped>
-
-</style>

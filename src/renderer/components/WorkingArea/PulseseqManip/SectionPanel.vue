@@ -1,13 +1,16 @@
 <template>
-  <div id="section-panel" class="d-flex flex-wrap align-items-start">
-    <div v-for="section in sections" :key="section.name"
-      class="d-flex m-0 p-0"
-    >
+  <div>
+    <p v-if="!emrs.length" class="empty-note">
+      Pulse and Chirp sections need a radiation component from step 1. Delay sections don't.
+    </p>
+    <div id="section-panel" class="item-list">
       <section-brief
+        v-for="section in sections"
+        :key="section.name"
         :section="section"
-      ></section-brief>
+      />
+      <add-section/>
     </div>
-    <add-section></add-section>
   </div>
 </template>
 
@@ -23,13 +26,7 @@ export default {
     SectionBrief
   },
   computed: {
-    ...mapState('pulseseq', ['sections'])
+    ...mapState('pulseseq', ['sections', 'emrs'])
   }
 }
 </script>
-
-<style scoped>
-#section-panel {
-  gap: .45rem;
-}
-</style>

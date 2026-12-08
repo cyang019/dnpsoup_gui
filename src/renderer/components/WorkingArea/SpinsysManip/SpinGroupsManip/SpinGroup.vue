@@ -6,19 +6,22 @@
       <span>[{{spinId}}]</span> {{getSpinType(spinId)}}
     </div>
     <div class="d-flex flex-row-reverse">
-      <div class="btn btn-sm">
-        <i class="far fa-trash-alt" @click="removeSpinGroup(idx)"></i>
-      </div>
+      <icon-button icon="far fa-trash-alt" danger :label="`Delete spin group ${idx + 1}`"
+        @click="removeSpinGroup(idx)"/>
     </div>
   </div>
 </template>
 
 <script>
 import { mapState, mapActions } from 'vuex'
+import IconButton from '../../common/IconButton.vue'
 
 export default {
   name: 'spin-group',
   props: ['spinIds', 'idx'],
+  components: {
+    IconButton
+  },
   computed: {
     ...mapState('spinsys', ['spins'])
   },

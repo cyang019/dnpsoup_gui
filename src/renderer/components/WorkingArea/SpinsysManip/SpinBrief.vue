@@ -4,6 +4,8 @@
       v-if="!showDetails"
       type="button"
       class="spin-chip"
+      aria-expanded="false"
+      title="Show details"
       @click="showDetails=true"
     >
       <span class="spin-id">#{{ spin.id }}</span> {{ spin.spinType }}
@@ -11,23 +13,15 @@
     <div v-else>
       <div v-if="!editing" class="card spin-details">
         <div class="card-body">
-          <button type="button" class="spin-chip mb-2" @click="showDetails=false">
+          <button type="button" class="spin-chip mb-2" aria-expanded="true" title="Hide details" @click="showDetails=false">
             <span class="spin-id">#{{ spin.id }}</span> {{ spin.spinType }}
           </button>
           <div class="d-flex flex-column">
             <div class="p">x: {{spin.x}}, y: {{spin.y}}, z: {{spin.z}}</div>
             <div class="p">t1: {{spin.t1}}, t2: {{spin.t2}}</div>
             <div class="d-flex flex-row justify-content-end">
-              <button type="button" class="btn btn-light btn-sm" aria-label="Edit spin"
-                @click="editClicked"
-              >
-                <span class="text-secondary"><i class='fas fa-pen'></i></span>
-              </button>
-              <button type="button" class="btn btn-light btn-sm" aria-label="Delete spin"
-                @click="removeSpin(spin.id)"
-              >
-                <span class="text-secondary"><i class='far fa-trash-alt'></i></span>
-              </button>
+              <icon-button icon="fas fa-pen" :label="`Edit spin #${spin.id}`" @click="editClicked"/>
+              <icon-button icon="far fa-trash-alt" danger :label="`Delete spin #${spin.id}`" @click="deleteClicked"/>
             </div>
           </div>
         </div>
@@ -43,13 +37,15 @@
 </template>
 
 <script>
-import { mapActions } from 'vuex'
+import { mapActions, mapState } from 'vuex'
 import EditSpin from './EditSpin.vue'
+import IconButton from '../common/IconButton.vue'
 
 export default {
   name: 'spin-brief',
   components: {
-    EditSpin
+    EditSpin,
+    IconButton
   },
   props: ['spin'],
   data () {
@@ -58,8 +54,34 @@ export default {
       editing: false
     }
   },
+  computed: {
+    ...mapState('spinsys', ['interactions', 'spinGroups']),
+    // What deleting this spin also removes.
+    dependents () {
+      const id = this.spin.id
+      const interactions = this.interactions.filter(({ entries }) =>
+        'id' in entries ? entries.id === id : entries.id1 === id || entries.id2 === id)
+      const parts = []
+      if (interactions.length) {
+        parts.push(`${interactions.length} interaction${interactions.length > 1 ? 's' : ''} ` +
+          `(${[...new Set(interactions.map(i => i.name))].join(', ')})`)
+      }
+      if (this.spinGroups.length) {
+        parts.push(this.spinGroups.length > 1 ? `all ${this.spinGroups.length} spin groups` : 'the spin group')
+      }
+      return parts
+    }
+  },
   methods: {
     ...mapActions('spinsys', ['removeSpin']),
+    deleteClicked () {
+      if (this.dependents.length &&
+        !window.confirm(`Delete spin #${this.spin.id} (${this.spin.spinType})? ` +
+          `This also deletes ${this.dependents.join(' and ')}.`)) {
+        return
+      }
+      this.removeSpin(this.spin.id)
+    },
     editClicked () {
       this.editing = true
     }

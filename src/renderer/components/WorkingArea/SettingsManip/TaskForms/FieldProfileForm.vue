@@ -58,14 +58,8 @@
             >
           </div>
           <div class="d-flex flex-row">
-            <div class="btn btn-light btn-sm" @click="editRangeOkClicked">
-              <i class="fas fa-check text-success"></i>
-              <span>OK</span>    
-            </div>
-            <div class="btn btn-light btn-sm" @click="editRangeCancelClicked">
-              <i class="fas fa-ban text-danger"></i>
-              <span>Cancel</span>    
-            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @click="editRangeCancelClicked">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" @click="editRangeOkClicked">Save</button>
           </div>
         </div>
         <div v-else class="d-flex flex-row"
@@ -104,6 +98,9 @@
               </span>
             </span>
           </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary edit-inline" title="Edit range" @click.stop="editRangeClicked">
+            <i class="fas fa-pen" aria-hidden="true"></i> Edit<span class="sr-only"> range</span>
+          </button>
         </div>
       </div>
     </div>
