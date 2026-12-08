@@ -22,9 +22,15 @@
     </div>
     <div id="workspace-panel" class="editor-content" role="tabpanel" :aria-labelledby="`tab-${currentPanel}`">
       <h1>{{ panelNames[currentPanel] }}</h1>
-      <keep-alive>
-        <component :is="currentPanelComponent" v-bind="panelProps"/>
-      </keep-alive>
+      <p v-if="editingLocked" class="editing-locked-note" role="status">
+        <i class="fas fa-lock" aria-hidden="true"></i>
+        Editing is paused while the simulation runs. Cancel it to make changes.
+      </p>
+      <div class="panel-body" :class="{ 'is-locked': editingLocked }" :inert="editingLocked || undefined">
+        <keep-alive>
+          <component :is="currentPanelComponent" v-bind="panelProps"/>
+        </keep-alive>
+      </div>
     </div>
   </section>
 </template>
@@ -39,7 +45,8 @@ import ResultsPanel from './WorkingArea/ResultsPanel.vue'
 export default {
   name: 'working-area',
   props: {
-    latestResult: { type: String, default: '' }
+    latestResult: { type: String, default: '' },
+    locked: { type: Boolean, default: false }
   },
   components: {
     SpinsysPanel,
@@ -73,6 +80,10 @@ export default {
   computed: {
     currentPanelComponent () {
       return this.currentPanel.toLowerCase() + '-panel'
+    },
+    // The input can't change during a run; the Results tab stays usable.
+    editingLocked () {
+      return this.locked && this.currentPanel !== 'Results'
     },
     panelProps () {
       return this.currentPanel === 'Results' ? { latestResult: this.latestResult } : {}
@@ -162,6 +173,25 @@ export default {
 .editor-content {
   min-width: 0;
   padding: clamp(11px, 2.25vw, 24px);
+}
+
+.panel-body.is-locked {
+  opacity: .55;
+  filter: grayscale(.4);
+  user-select: none;
+}
+
+.editing-locked-note {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0 0 .85rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: .9rem;
 }
 
 .editor-content h1 {

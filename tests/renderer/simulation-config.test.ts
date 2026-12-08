@@ -423,3 +423,41 @@ test('Load leaves the editor unchanged when the file is not an input', async () 
     assert.equal(config.serializeConfiguration(store.state), before)
   }
 })
+
+test('editing locks while a run is active and unlocks when it completes, fails or is cancelled', async () => {
+  const { wrapper, editor } = await createEditor()
+  open(validInput())
+  editor.executable = '/local/dnpsoup_exec'
+  const button = (label: string) => wrapper.findAll('button').find(b => b.text().startsWith(label))!
+  for (const outcome of ['completed', 'cancelled', 'failed', 'rejected']) {
+    let finishRun: (result: unknown) => void = () => {}
+    let failRun: (error: Error) => void = () => {}
+    ipc.invoke = channel => channel === 'simulation:run'
+      ? new Promise((resolve, reject) => { finishRun = resolve; failRun = reject })
+      : Promise.resolve()
+
+    const pendingRun = editor.runClicked()
+    await flushPromises()
+    assert.equal(editor.runActive, true, outcome)
+    assert.equal(button('Load').attributes('disabled'), '', outcome)
+    assert.equal(button('Reset').attributes('disabled'), '', outcome)
+    assert.equal(button('Cancel').attributes('disabled'), undefined, outcome)
+    if (outcome === 'rejected') failRun(new Error('simulator crashed'))
+    else finishRun({ status: outcome, error: outcome === 'failed' ? 'exit code 1' : undefined })
+    await pendingRun
+    await flushPromises()
+    assert.equal(editor.runActive, false, outcome)
+    assert.equal(button('Load').attributes('disabled'), undefined, outcome)
+    assert.equal(button('Reset').attributes('disabled'), undefined, outcome)
+  }
+  assert.deepEqual(wrapper.emitted('run-active'), [[true], [false], [true], [false], [true], [false], [true], [false]])
+})
+
+test('the simulation log is open as soon as output arrives', async () => {
+  const { wrapper, editor } = await createEditor()
+  editor.appendRunLog('[Intensity] 1 crystallite calculation(s).\n')
+  await flushPromises()
+  const log = wrapper.find('details.run-log-details')
+  assert.equal(log.attributes('open'), '')
+  assert.match(log.find('pre').text(), /crystallite/)
+})

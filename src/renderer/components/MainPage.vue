@@ -1,10 +1,10 @@
 <template>
   <div id="home">
-    <control-area @result-ready="latestResult = $event">
+    <control-area @result-ready="latestResult = $event" @run-active="runActive = $event">
       <div ref="workspace" class="workspace-scroll">
         <div id="parameters" class="workspace-grid">
           <main class="workspace-editor">
-            <working-area :latest-result="latestResult" @panel-change="scrollToPanel"/>
+            <working-area :latest-result="latestResult" :locked="runActive" @panel-change="scrollToPanel"/>
           </main>
           <summary-area/>
         </div>
@@ -21,7 +21,7 @@ import ControlArea from './ControlArea.vue'
 export default {
   name: 'main-page',
   data () {
-    return { latestResult: '' }
+    return { latestResult: '', runActive: false }
   },
   components: {
     WorkingArea,
