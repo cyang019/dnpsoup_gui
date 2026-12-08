@@ -1,6 +1,6 @@
 {
   "name": "dnpsoup_gui",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "author": "Chen Yang <yangcnju@gmail.com>",
   "description": "Graphical input editor and runner for the DNPSOUP simulator",
   "license": "BSD-3-Clause",
@@ -10,6 +10,7 @@
     "build": "electron-vite build",
     "build:dir": "electron-vite build && electron-builder --dir",
     "build:mac": "bash scripts/build-mac.sh",
+    "build:win": "bash scripts/build-win.sh",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && vue-tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
@@ -43,6 +44,8 @@
     },
     "mac": {
       "icon": "build/icons/icon.icns",
+      "hardenedRuntime": true,
+      "notarize": false,
       "extraResources": [
         {
           "from": "build/native/stage/${arch}",
@@ -51,7 +54,27 @@
       ]
     },
     "win": {
-      "icon": "build/icons/icon.ico"
+      "icon": "build/icons/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "build/native/stage/${arch}",
+          "to": "dnpsoup"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-${version}-win-${arch}-setup.${ext}"
     },
     "linux": {
       "icon": "build/icons"
@@ -98,7 +121,8 @@
     "version": "0.2.2",
     "sha256": {
       "macos-arm64": "ee61dd47d3a6c1ffcbac01081a07f9a13b2217936c6fa5d2d7a09aa2138d3fd5",
-      "macos-x86_64": "e653f0f1ddf5a25dd9c4da3a59975c31cb5f1eace2a490d61d5957fb1ce3bf98"
+      "macos-x86_64": "e653f0f1ddf5a25dd9c4da3a59975c31cb5f1eace2a490d61d5957fb1ce3bf98",
+      "windows-x86_64": "b51cae06fec432b968bf4f3064dd29e42b0de02e72eb2599233989145511f3ce"
     }
   }
 }

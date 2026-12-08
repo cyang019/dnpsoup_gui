@@ -24,6 +24,21 @@ directly from the desktop app using a local DNPSoup executable.
 
 ![Task, hardware, and sample settings for a 1D scan](resources/images/simulation-settings-blue.png)
 
+#### Install
+
+Download the app from the [latest release](https://github.com/cyang019/dnpsoup-gui/releases/latest).
+It includes the DNPSoup simulator.
+
+- **macOS 12 or later:** open `dnpsoup_gui-<version>-mac-arm64.dmg` on Apple silicon
+  or `dnpsoup_gui-<version>-mac-x64.dmg` on Intel, and drag the app to Applications.
+  The app is signed and notarized.
+- **64-bit Windows 10 or later:** run `dnpsoup_gui-<version>-win-x64-setup.exe`. It
+  installs for the current user and needs no administrator rights. The installer is
+  not code-signed yet, so SmartScreen may warn the first time: choose **More info →
+  Run anyway**.
+
+`SHA256SUMS` on the release lists the checksum of each download.
+
 #### Develop from source
 
 Use [Node.js 22](https://nodejs.org/en/download/).
@@ -41,7 +56,7 @@ npm run dev
 
 #### Run a simulation
 
-The macOS package includes the DNPSoup simulator. Load or edit a configuration,
+The macOS and Windows packages include the DNPSoup simulator. Load or edit a configuration,
 choose a task under **Settings → Task Settings**, then click **Run**. Select
 **Intensity** for a quick check of a spin system with an empty pulse sequence.
 Use **Cancel Run** to stop a simulation or **Show in Folder** to find the
@@ -60,28 +75,55 @@ For a development build or a custom simulator, click **Choose Executable** and
 select your local `dnpsoup_exec`. The app remembers the selection. In a package
 that includes DNPSoup, **Use Bundled Executable** clears that override.
 
-#### Build the macOS distribution
+#### Build the packages
 
-With the Xcode Command Line Tools and Node.js 22 installed, run these commands
-from the GUI repo.
+The build downloads the DNPSoup release pinned in `package.json` (`dnpsoupEngine`)
+for the platform, checks its SHA-256 and packages it. It then checks the packaged
+engine reports that version and runs a short simulation with it. To package a newer
+engine, update the version and the checksums from the release's `SHA256SUMS`.
+
+On macOS, with the Xcode Command Line Tools and Node.js 22 installed:
 
 ```bash
 npm ci --ignore-scripts
 npm run build:mac
 ```
 
-The build downloads the DNPSoup release pinned in `package.json` (`dnpsoupEngine`)
-for the Mac running the build, checks its SHA-256 and packages it. That release is
-signed with Developer ID and notarized. The build checks that the packaged engine
-keeps that signature and runs a short simulation with it. To package a newer
-engine, update the version and the macOS checksums from the release's `SHA256SUMS`.
+This packages the app for the Mac running the build: the DMG is in `build/`.
 `npm run build:mac -- --dir` produces the app directory without a disk image.
-The DMG is in `build/`. Use the `mac-arm64` image on Apple Silicon and the
-`mac-x64` image on Intel.
+The engine release is signed with Developer ID and notarized, and the build
+checks the packaged engine keeps that signature. To sign the app and the DMG,
+set `DNPSOUP_SIGN_IDENTITY` to a `Developer ID Application` identity in your
+keychain; with `APPLE_API_KEY_PATH`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`
+also set, the build notarizes and staples the DMG.
 
-The **Package macOS** GitHub Actions workflow builds test DMGs for both
-architectures. For a public download, sign the app with Developer ID, then
-notarize and staple the disk image before publishing it. [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+On Windows, with Node.js 22 and Git Bash:
+
+```bash
+npm ci --ignore-scripts
+npm run build:win
+```
+
+The installer is `build/dnpsoup_gui-<version>-win-x64-setup.exe`.
+
+#### Release
+
+The **Release** GitHub Actions workflow runs the checks, then builds both DMGs and
+the Windows installer. On pull requests the packages are unsigned test builds, kept
+as workflow artifacts. To release, set `version` in `package.json`, merge, then tag:
+
+```bash
+git fetch origin
+git tag -a v0.1.0 -m "dnpsoup-gui 0.1.0" origin/main
+git push origin v0.1.0
+```
+
+The tag must match `package.json`. The workflow signs, notarizes and staples the
+DMGs in the `release` environment, then publishes the DMGs, the installer and
+`SHA256SUMS` as a GitHub Release. The `release` environment holds the same Apple
+secrets as DNPSoup's: `MACOS_CERTIFICATE_P12` (base64), `MACOS_CERTIFICATE_PASSWORD`,
+`APPLE_API_KEY_P8`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`. Running the
+workflow by hand with **sign** checked signs and notarizes without releasing.
 
 #### Run tests and checks
 
