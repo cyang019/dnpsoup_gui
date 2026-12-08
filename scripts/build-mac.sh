@@ -20,32 +20,13 @@ case "$native_arch" in
   x86_64) electron_arch=x64; app_dir=mac ;;
   *) echo "Unsupported macOS architecture: $native_arch" >&2; exit 1 ;;
 esac
-native_source="${DNPSOUP_SOURCE_DIR:-../dnpsoup}"
-if [[ ! -f "$native_source/CMakeLists.txt" || ! -f "$native_source/matrix/matrix_impl/CMakeLists.txt" ]]; then
-  echo 'Set DNPSOUP_SOURCE_DIR to a dnpsoup checkout with the matrix submodule initialized.' >&2
-  exit 1
-fi
-native_source="$(cd "$native_source" && pwd)"
-native_build="$gui_root/build/native/macos-$electron_arch"
+# Package the pinned, signed and notarized DNPSoup release (package.json "dnpsoupEngine").
+case "$electron_arch" in
+  arm64) engine_platform=macos-arm64 ;;
+  x64) engine_platform=macos-x86_64 ;;
+esac
 stage="$gui_root/build/native/stage/$electron_arch"
-sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
-veclib_headers="$sdk_path/System/Library/Frameworks/Accelerate.framework/Frameworks/vecLib.framework/Headers"
-
-cmake -S "$native_source" -B "$native_build" \
-  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
-  -DCMAKE_OSX_ARCHITECTURES="$native_arch" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
-  -DCMAKE_OSX_SYSROOT="$sdk_path" -DBLA_VENDOR=Apple \
-  -DCBLAS_INCLUDE_DIRS="$veclib_headers" -DCLAPACK_INCLUDE_DIRS="$veclib_headers" \
-  -DHAVE_CLAPACK=OFF -DHAVE_LAPACKE=OFF \
-  -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH=@loader_path
-cmake --build "$native_build" --target dnpsoup_exec --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
-
-mkdir -p "$stage"
-cp "$native_build/dnpsoup_cli/dnpsoup_exec" \
-  "$native_build/dnpsoup_impl/libdnpsoup_core.dylib" \
-  "$native_build/matrix/matrix_impl/libmatrix.dylib" "$stage/"
-cp "$native_source/LICENSE" "$stage/LICENSE-dnpsoup.txt"
-cp "$native_source/matrix/LICENSE" "$stage/LICENSE-matrix.txt"
+node scripts/fetch-engine.mjs "$engine_platform" "$stage"
 
 ./node_modules/.bin/electron-vite build
 ./node_modules/.bin/electron-builder --mac dir --"$electron_arch" --publish never
@@ -64,11 +45,59 @@ for component in dnpsoup_exec libdnpsoup_core.dylib libmatrix.dylib; do
   '
 done
 
+engine_version="$(node -p 'require("./package.json").dnpsoupEngine.version')"
+# the release's Developer ID signature must survive packaging
+for component in dnpsoup_exec libdnpsoup_core.dylib libmatrix.dylib; do
+  codesign --verify --strict "$bundled/$component"
+  signature="$(codesign -dv "$bundled/$component" 2>&1)"
+  if [[ "$signature" != *$'\nTeamIdentifier=CW7G9KVBK5'* ]]; then
+    echo "$component lost the DNPSoup release signature:" >&2
+    echo "$signature" >&2
+    exit 1
+  fi
+done
+engine_banner="$("$bundled/dnpsoup_exec" --version)"
+if [[ "$engine_banner" != "dnpsoup $engine_version "* ]]; then
+  echo "Expected DNPSoup $engine_version, the app has: $engine_banner" >&2
+  exit 1
+fi
+
 temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/dnpsoup-bundle.XXXXXX")"
 trap 'rm -rf "$temp_dir"' EXIT
-cmake "-DDNPSOUP_EXEC=$bundled/dnpsoup_exec" "-DTEST_DIR=$temp_dir/simulation test" \
-  -P "$native_source/tests/test_cli.cmake"
-echo 'Bundled DNPSoup passed the CLI smoke test.'
+# a short Intensity run (electron and one proton) must give a finite number
+cat > "$temp_dir/smoke.json" <<'JSON'
+{
+  "spinsys": {
+    "euler": {"alpha": 0, "beta": 0, "gamma": 0},
+    "spins": {
+      "1": {"type": "e", "x": 0, "y": 0, "z": 0, "t1": 0.001, "t2": 0.000001},
+      "2": {"type": "H", "x": 3, "y": 3, "z": 5, "t1": 1, "t2": 0.001}
+    },
+    "interactions": [
+      {"name": "shielding", "entries": {"id": 1, "x": 2.00252, "y": 2.00252, "z": 2.00252,
+        "euler": {"alpha": 0, "beta": 0, "gamma": 0}}},
+      {"name": "hyperfine", "entries": {"id1": 1, "id2": 2}}
+    ],
+    "irradiation": ["e"]
+  },
+  "pulseseq": {
+    "increment": 1e-9,
+    "components": {"mw": {"e": {"frequency": 1e6, "phase": 0, "offset": null}}},
+    "sections": {"drive": {"type": "Pulse", "size": 8, "names": ["mw"]}},
+    "sequence": ["drive"]
+  },
+  "settings": {
+    "task": "Intensity",
+    "acq": "H",
+    "Magnet": {"b0": 9.34},
+    "Gyrotron": {"em_frequency": 263e9},
+    "Probe": {"mas_frequency": 0, "temperature": 100}
+  }
+}
+JSON
+"$bundled/dnpsoup_exec" "$temp_dir/smoke.json" "$temp_dir/smoke.result" > /dev/null
+grep -Eq '^[-+]?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?$' "$temp_dir/smoke.result"
+echo "Bundled DNPSoup $engine_version passed the smoke test."
 
 if [[ "$target" == dmg ]]; then
   # Use the system tool so packaging works without the legacy builder's Perl modules.

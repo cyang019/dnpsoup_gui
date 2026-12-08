@@ -93,5 +93,12 @@
   "bugs": {
     "url": "https://github.com/cyang019/dnpsoup_gui/issues"
   },
-  "homepage": "https://github.com/cyang019/dnpsoup_gui#readme"
+  "homepage": "https://github.com/cyang019/dnpsoup_gui#readme",
+  "dnpsoupEngine": {
+    "version": "0.2.2",
+    "sha256": {
+      "macos-arm64": "ee61dd47d3a6c1ffcbac01081a07f9a13b2217936c6fa5d2d7a09aa2138d3fd5",
+      "macos-x86_64": "e653f0f1ddf5a25dd9c4da3a59975c31cb5f1eace2a490d61d5957fb1ce3bf98"
+    }
+  }
 }
