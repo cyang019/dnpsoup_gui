@@ -88,12 +88,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cyang019/dnpsoup_gui.git"
+    "url": "git+https://github.com/cyang019/dnpsoup-gui.git"
   },
   "bugs": {
-    "url": "https://github.com/cyang019/dnpsoup_gui/issues"
+    "url": "https://github.com/cyang019/dnpsoup-gui/issues"
   },
-  "homepage": "https://github.com/cyang019/dnpsoup_gui#readme",
+  "homepage": "https://github.com/cyang019/dnpsoup-gui#readme",
   "dnpsoupEngine": {
     "version": "0.2.2",
     "sha256": {

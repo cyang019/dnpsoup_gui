@@ -1,4 +1,4 @@
-# dnpsoup_gui
+# dnpsoup-gui
 
 > A graphical interface for preparing and running [DNP](https://en.wikipedia.org/wiki/Dynamic_nuclear_polarization) simulations.
 
@@ -29,8 +29,8 @@ directly from the desktop app using a local DNPSoup executable.
 Use [Node.js 22](https://nodejs.org/en/download/).
 
 ```bash
-git clone https://github.com/cyang019/dnpsoup_gui.git
-cd dnpsoup_gui
+git clone https://github.com/cyang019/dnpsoup-gui.git
+cd dnpsoup-gui
 npm ci --ignore-scripts
 npm rebuild electron
 npm run dev
