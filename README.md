@@ -62,25 +62,26 @@ that includes DNPSoup, **Use Bundled Executable** clears that override.
 
 #### Build the macOS distribution
 
-With the Xcode Command Line Tools, CMake, and Node.js 22 installed, check out
-DNPSoup beside this repo with its `matrix` submodule initialized. From the GUI
-repo, run these commands.
+With the Xcode Command Line Tools and Node.js 22 installed, run these commands
+from the GUI repo.
 
 ```bash
 npm ci --ignore-scripts
 npm run build:mac
 ```
 
-Set `DNPSOUP_SOURCE_DIR` if the DNPSoup checkout is elsewhere.
+The build downloads the DNPSoup release pinned in `package.json` (`dnpsoupEngine`)
+for the Mac running the build, checks its SHA-256 and packages it. That release is
+signed with Developer ID and notarized. The build checks that the packaged engine
+keeps that signature and runs a short simulation with it. To package a newer
+engine, update the version and the macOS checksums from the release's `SHA256SUMS`.
 `npm run build:mac -- --dir` produces the app directory without a disk image.
-The build packages the simulator and its libraries for the Mac running the build
-and tests the executable inside the app. The DMG is in `build/`. Use the
-`mac-arm64` image on Apple Silicon and the `mac-x64` image on Intel.
+The DMG is in `build/`. Use the `mac-arm64` image on Apple Silicon and the
+`mac-x64` image on Intel.
 
 The **Package macOS** GitHub Actions workflow builds test DMGs for both
-architectures against a pinned DNPSoup commit. For a public download, sign the app and bundled native
-code with Developer ID, then notarize and staple the disk image before publishing
-it. [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+architectures. For a public download, sign the app with Developer ID, then
+notarize and staple the disk image before publishing it. [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 
 #### Run tests and checks
 
