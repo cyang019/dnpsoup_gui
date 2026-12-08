@@ -1,6 +1,7 @@
 // Example inputs that ship with the app: one per DNP mechanism in DNPSOUP's
-// published examples. Each file is an unchanged copy of `source` in the dnpsoup
-// repository; tests/renderer/examples-menu.test.ts checks the copies still match.
+// published examples. Each file is a copy of `source` in the dnpsoup repository, with a
+// FieldProfile's sweep moved into `task details` (the schema v2 layout), the same as the
+// copies in dnpsoup-python; tests/renderer/examples-menu.test.ts checks them.
 import solidEffect from './BDPA_400MHz_263GHz_fp.json?raw'
 import overhauser from './BDPA_Overhauser_400MHz_263GHz_fp.json?raw'
 import crossEffect from './TEKPol_eeH_xn2p6y0z0_0p35MHz_3s_inc40ns_ZCW34_g12_fp.json?raw'

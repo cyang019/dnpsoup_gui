@@ -318,7 +318,7 @@ test('other spellings the engine reads are saved in the editor spelling', async 
   const saved = output()
   assert.equal(saved.settings.Magnet.b0, 3.35)
   assert.equal(saved.settings.Gyrotron.em_frequency, 94e9)
-  assert.deepEqual(saved.settings.fields, [3.34, 3.35, 3.36])
+  assert.deepEqual(saved.settings['task details'], { fields: [3.34, 3.35, 3.36] })
   assert.deepEqual(saved.spinsys.spins[1], { type: 'H1', x: 0, y: 0, z: 4, t1: 10 })
 })
 
