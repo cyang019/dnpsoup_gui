@@ -7,13 +7,13 @@
           <span>DNPSoup</span>
         </div>
         <div class="file-actions" role="group" aria-label="Configuration">
-          <button class="btn btn-sm toolbar-button" @click="loadFromFileClicked">
+          <button class="btn btn-sm toolbar-button" :disabled="runActive" @click="loadFromFileClicked">
             <i class="far fa-folder-open" aria-hidden="true"></i> Load<span class="file-label"> from File</span>
           </button>
           <button class="btn btn-sm toolbar-button" @click="saveToFileClicked">
             <i class="far fa-save" aria-hidden="true"></i> Save<span class="file-label"> to File</span>
           </button>
-          <button class="btn btn-sm toolbar-button" @click="resetClicked">
+          <button class="btn btn-sm toolbar-button" :disabled="runActive" @click="resetClicked">
             <i class="fas fa-undo-alt" aria-hidden="true"></i> Reset
           </button>
         </div>
@@ -48,9 +48,9 @@
             <li v-for="problem in problems" :key="problem">{{ problem }}</li>
           </ul>
         </section>
-        <details v-if="runLog" class="run-log-details">
+        <details v-if="runLog" class="run-log-details" open>
           <summary>Simulation log</summary>
-          <pre class="simulation-log" tabindex="0">{{ runLog }}</pre>
+          <pre ref="simulationLog" class="simulation-log" tabindex="0">{{ runLog }}</pre>
         </details>
         <div class="run-footer-row">
           <div class="run-state" role="status" aria-live="polite">
@@ -95,7 +95,7 @@ const RUN_REFUSED = 'The input has problems; the list above says what to fix.'
 
 export default {
   name: 'control-area',
-  emits: ['result-ready'],
+  emits: ['result-ready', 'run-active'],
   data () {
     return {
       executable: '',
@@ -126,6 +126,13 @@ export default {
       this.bundledExecutable = bundledExecutable
     } catch (error) {
       this.runError = error.message
+    }
+  },
+  watch: {
+    // The editor locks while a run is active and unlocks once it completes,
+    // fails or is cancelled.
+    runActive (active) {
+      this.$emit('run-active', active)
     }
   },
   beforeUnmount () {
@@ -193,7 +200,16 @@ export default {
       this.clearProblems()
     },
     appendRunLog (text) {
+      // Follow new output unless the user scrolled up to read earlier lines.
+      const log = this.$refs.simulationLog
+      const following = !log || log.scrollHeight - log.scrollTop - log.clientHeight < 24
       this.runLog = (this.runLog + text).slice(-48 * 1024)
+      if (following) {
+        this.$nextTick(() => {
+          const shown = this.$refs.simulationLog
+          if (shown) shown.scrollTop = shown.scrollHeight
+        })
+      }
     },
     async chooseExecutable () {
       this.choosingExecutable = true
