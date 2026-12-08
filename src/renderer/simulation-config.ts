@@ -299,14 +299,15 @@ export function settingsOutput (state: EditorState): Json {
       result['task details'] = { sampling_step_size: details.samplingStepSize }
       break
     case 'FieldProfile':
+      // Schema v2: the sweep goes in `task details`.
       if (details.fields?.length) {
-        result.fields = [...details.fields]
+        result['task details'] = { fields: [...details.fields] }
       } else if (details.emrs?.length) {
-        result.emrs = [...details.emrs]
+        result['task details'] = { emrs: [...details.emrs] }
       } else if (details.fieldRange.begin === 0 && details.fieldRange.end === 0 && details.fieldRange.step === 0) {
-        result['emr range'] = { ...details.emrRange }
+        result['task details'] = { 'emr range': { ...details.emrRange } }
       } else {
-        result['field range'] = { ...details.fieldRange }
+        result['task details'] = { 'field range': { ...details.fieldRange } }
       }
       break
     case 'scan1d':
@@ -605,7 +606,7 @@ export function loadSettings (store: EditorStore, settings: Json): void {
 }
 
 // The same input with each value where the editor writes it: hardware in its
-// block, a field-profile sweep at the top level, T1/T2 as t1/t2.
+// block, a field-profile sweep in `task details` (schema v2), T1/T2 as t1/t2.
 function editorSpelling (input: Json): Json {
   const copy = JSON.parse(JSON.stringify(input))
   const settings = isObject(copy.settings) ? copy.settings : {}
@@ -617,9 +618,16 @@ function editorSpelling (input: Json): Json {
     settings.Gyrotron = { em_frequency: settings.em_frequency }
     delete settings.em_frequency
   }
-  if (settings.task === 'FieldProfile' && isObject(settings['task details'])) {
-    Object.assign(settings, settings['task details'])
-    delete settings['task details']
+  if (settings.task === 'FieldProfile') {
+    const sweeps = ['fields', 'field range', 'emrs', 'emr range'].filter(key => has(settings, key))
+    if (sweeps.length) {
+      const details = isObject(settings['task details']) ? settings['task details'] : {}
+      for (const key of sweeps) {
+        details[key] = settings[key]
+        delete settings[key]
+      }
+      settings['task details'] = details
+    }
   }
   for (const spin of Object.values<Json>(isObject(copy.spinsys?.spins) ? copy.spinsys.spins : {})) {
     for (const [upper, lower] of [['T1', 't1'], ['T2', 't2']]) {

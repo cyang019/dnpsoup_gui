@@ -34,6 +34,8 @@ test('plots build-up time against intensity or enhancement', () => {
 test('uses saved settings to label field profiles and 1D scans', () => {
   const field = '# Field Profile:\n3.35,1'
   assert.equal(chart(parseResult(field, { 'field range': {} })).xLabel, 'Magnetic field (T)')
+  assert.equal(chart(parseResult(field, { 'task details': { 'field range': {} } })).xLabel, 'Magnetic field (T)')
+  assert.equal(chart(parseResult(field, { 'task details': { 'emr range': {} } })).xLabel, 'EMR frequency (Hz)')
   assert.equal(chart(parseResult(field, { emrs: [] })).xLabel, 'EMR frequency (Hz)')
   assert.equal(chart(parseResult(field)).xLabel, 'Sweep value')
   const scan = chart(parseResult('# scan1d:\n0,1', { 'task details': { name: 'irradiation', type: 'EmrPhase' } }))

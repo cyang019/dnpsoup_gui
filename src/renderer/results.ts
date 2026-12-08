@@ -61,9 +61,12 @@ function scanAxis (details: Settings, suffix: string, fallback: string): string 
   return name ? `${name} · ${label}` : label
 }
 
+// The sweep is in `task details` (schema v2) or, in older files, at the top level.
 function fieldAxis (settings: Settings): string {
-  if ('fields' in settings || 'field range' in settings) return 'Magnetic field (T)'
-  if ('emrs' in settings || 'emr range' in settings) return 'EMR frequency (Hz)'
+  const details = settings['task details']
+  const sweep = { ...settings, ...(details && typeof details === 'object' ? details as Settings : {}) }
+  if ('fields' in sweep || 'field range' in sweep) return 'Magnetic field (T)'
+  if ('emrs' in sweep || 'emr range' in sweep) return 'EMR frequency (Hz)'
   return 'Sweep value'
 }
 

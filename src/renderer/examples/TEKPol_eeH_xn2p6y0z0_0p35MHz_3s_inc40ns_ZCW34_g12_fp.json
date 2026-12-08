@@ -144,15 +144,17 @@
       "mas_increment": 4e-8
     },
     "task": "FieldProfile",
+    "task details": {
+      "field range": {
+        "begin": 9.37,
+        "end": 9.421,
+        "step": 0.00125
+      }
+    },
     "euler_scheme": {
       "zcw": 1,
       "sphere": 0,
       "gamma_cnt": 12
-    },
-    "field range": {
-      "begin": 9.37,
-      "end": 9.421,
-      "step": 0.00125
     }
   }
 }

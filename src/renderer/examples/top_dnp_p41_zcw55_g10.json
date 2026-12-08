@@ -182,15 +182,17 @@
       "mas_increment": 0.000001
     },
     "task": "FieldProfile",
+    "task details": {
+      "emr range": {
+        "begin": 9740000000,
+        "end": 9800000000,
+        "step": 500000
+      }
+    },
     "euler_scheme": {
       "zcw": 2,
       "sphere": 0,
       "gamma_cnt": 10
-    },
-    "emr range": {
-      "begin": 9740000000,
-      "end": 9800000000,
-      "step": 500000
     }
   }
 }

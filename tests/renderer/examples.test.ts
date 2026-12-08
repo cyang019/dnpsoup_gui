@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Every complete input in dnpsoup/examples opens without problems and saves
-// with every value it had. DNPSOUP_EXAMPLES names the folder (CI); locally a
+// with every value it had (a field profile's sweep moves into `task details`). DNPSOUP_EXAMPLES names the folder (CI); locally a
 // sibling dnpsoup checkout is used when there is one.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -33,6 +33,20 @@ function changes (file: unknown, saved: unknown, at: string, found: string[]) {
   }
 }
 
+// Where the editor saves a value the file had elsewhere: a field profile's
+// top-level sweep goes into `task details` (schema v2).
+function upgraded (input: any) {
+  const settings = input.settings
+  if (settings.task !== 'FieldProfile') return input
+  for (const key of ['fields', 'field range', 'emrs', 'emr range']) {
+    if (key in settings) {
+      settings['task details'] = { ...settings['task details'], [key]: settings[key] }
+      delete settings[key]
+    }
+  }
+  return input
+}
+
 test.skipIf(!existsSync(examples))('every example opens without problems and saves unchanged', () => {
   let checked = 0
   for (const file of inputs(examples)) {
@@ -42,7 +56,7 @@ test.skipIf(!existsSync(examples))('every example opens without problems and sav
     const name = path.relative(examples, file)
     assert.deepEqual(config.loadConfiguration(store, content), [], name)
     const found: string[] = []
-    changes(input, JSON.parse(config.serializeConfiguration(store.state)), '', found)
+    changes(upgraded(input), JSON.parse(config.serializeConfiguration(store.state)), '', found)
     assert.deepEqual(found, [], name)
     checked++
   }

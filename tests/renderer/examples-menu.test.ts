@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The examples that ship with the app open without problems, are unchanged copies
-// of dnpsoup's, and open from the toolbar's Examples menu.
+// The examples that ship with the app open without problems, are copies of dnpsoup's
+// in the current layout, and open from the toolbar's Examples menu.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -21,10 +21,35 @@ test('each bundled example opens without problems', () => {
   }
 })
 
+const sweeps = ['fields', 'field range', 'emrs', 'emr range']
+
+test('each bundled field profile keeps its sweep in task details', () => {
+  for (const example of examples) {
+    const { settings } = JSON.parse(example.content)
+    assert.deepEqual(sweeps.filter(key => key in settings), [], example.title)
+    if (settings.task === 'FieldProfile') {
+      assert.equal(sweeps.filter(key => key in settings['task details']).length, 1, example.title)
+      // and the editor keeps that sweep when it writes the input back out
+      config.loadConfiguration(store, example.content)
+      const written = JSON.parse(config.serializeConfiguration(store.state)).settings['task details']
+      for (const key of sweeps.filter(key => key in settings['task details'])) {
+        assert.deepEqual(written[key], settings['task details'][key], example.title)
+      }
+    }
+  }
+})
+
+// Each copy is its dnpsoup source with only a FieldProfile sweep moved into `task details`.
 test.skipIf(!existsSync(dnpsoupExamples))('each bundled example matches its source in dnpsoup', () => {
   for (const example of examples) {
-    const source = readFileSync(path.join(dnpsoupExamples, example.source), 'utf8')
-    assert.equal(example.content, source, example.source)
+    const expected = JSON.parse(readFileSync(path.join(dnpsoupExamples, example.source), 'utf8'))
+    const moved = Object.fromEntries(sweeps.filter(key => key in expected.settings)
+      .map(key => [key, expected.settings[key]]))
+    if (Object.keys(moved).length) {
+      for (const key of Object.keys(moved)) delete expected.settings[key]
+      expected.settings['task details'] = moved
+    }
+    assert.deepEqual(JSON.parse(example.content), expected, example.source)
   }
 })
 
