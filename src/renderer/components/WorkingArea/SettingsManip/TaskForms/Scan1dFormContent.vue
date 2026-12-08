@@ -133,19 +133,13 @@
         </div>
       </div>
       <div class="d-flex flex-row">
-        <div class="btn btn-light btn-sm" @click="editScanOkClicked">
-          <i class="fas fa-check text-success"></i>
-          <span>OK</span>    
-        </div>
-        <div class="btn btn-light btn-sm" @click="editScanCancelClicked">
-          <i class="fas fa-ban text-danger"></i>
-          <span>Cancel</span>    
-        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" @click="editScanCancelClicked">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" @click="editScanOkClicked">Save</button>
       </div>
     </div>
     <!-- otherwise show state values -->
     <div v-else class="card-body" @click="editScanClicked"
-      data-toggle="tooltip" data-placement="top" title="Click to edit"
+      title="Click to edit"
       @mouseover="hoverScanContent=true"
       @mouseleave="hoverScanContent=false"
       :class="{ 'bg-light': hoverScanContent }"
@@ -157,6 +151,9 @@
             {{stateScanType}}
           </span>
         </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary edit-inline" title="Edit scan" @click.stop="editScanClicked">
+            <i class="fas fa-pen" aria-hidden="true"></i> Edit<span class="sr-only"> scan</span>
+          </button>
       </div>
       <div class="d-flex flex-column">
         <div class="d-flex flex-row my-1">

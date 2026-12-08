@@ -1,104 +1,79 @@
 <template>
-  <div id="emr-brief" class="d-flex flex-row">
-    <div v-if="!editing" class="card rounded">
-      <div class="card-body">
-        <h6 class="card-title m-1">
-          {{emr.name}}
-        </h6>
-        <div class="card-text text-muted">
-          <div 
-            class="d-flex flex-column"
-            v-for="channel in emr.channels" :key="channel.spinType"
-          >
-            [{{channel.spinType}}] 
-            {{decode(msgGamma)}}B1: {{channel.frequency}}Hz 
-            Phase {{channel.phase}}{{decode(msgDegree)}}
-          </div>
-          <div class="container">
-              <div class="row justify-content-right">
-              <div class="col-6"></div>
-              <div class="col-2 order-1 btn-emr" 
-                @click="initEdit"
-              >
-                <i class='fas fa-pen'></i>
-              </div>
-              <div class="col-2 order-2 btn-emr" 
-                @click="deleteClicked"
-              >
-                <i class='far fa-trash-alt'></i>
-              </div>
-            </div>
-          </div>
-        </div>
+  <div class="emr-brief">
+    <div v-if="!editing" class="item-card">
+      <div class="item-head">
+        <strong class="item-name">{{ emr.name }}</strong>
+        <icon-button icon="fas fa-pen" :label="`Edit component ${emr.name}`" @click="editing = true"/>
+        <icon-button icon="far fa-trash-alt" danger :blocked="usedBy.length > 0"
+          :label="usedBy.length ? `Can't delete ${emr.name}: used in ${usedList}` : `Delete component ${emr.name}`"
+          @click="deleteClicked"/>
       </div>
+      <ul class="channel-list">
+        <li v-for="(channel, index) in emr.channels" :key="index">
+          <span class="spin-tag">{{ channel.spinType }}</span>
+          γB₁ {{ formatHz(channel.frequency) }}, phase {{ channel.phase }}°
+        </li>
+        <li v-if="!emr.channels.length" class="text-muted">No channels: this component does nothing.</li>
+      </ul>
+      <p class="usage" :class="{ unused: !usedBy.length }">
+        <template v-if="usedBy.length">Used in {{ usedList }}</template>
+        <template v-else>Not used by any section yet</template>
+      </p>
+      <p v-if="message" class="item-message" role="alert">{{ message }}</p>
     </div>
-    <div v-else class="d-flex flex-row">
-      <edit-emr
-        :emr="emr"
-        :emrIndex="emrIndex"
-        :purpose="'edit'"
-        v-on:edit-emr-finish="editing=false"
-      >
-      </edit-emr>
-    </div>
+    <edit-emr v-else
+      :emr="emr"
+      :emrIndex="emrIndex"
+      :purpose="'edit'"
+      @edit-emr-finish="editing = false"
+    />
   </div>
 </template>
 
 <script>
-import { decode } from 'he'
 import { mapActions, mapState } from 'vuex'
 import EditEmr from './EditEmr.vue'
+import IconButton from '../../common/IconButton.vue'
+import { formatHz, listNames, sectionsUsingComponent } from '../usage.js'
 
 export default {
   name: 'emr-brief',
   props: ['emr', 'emrIndex'],
   components: {
-    EditEmr
-  },
-  computed: {
-    ...mapState('pulseseq', ['channelOptions'])
+    EditEmr,
+    IconButton
   },
   data () {
     return {
-      msgGamma: '&#x3B3;',
-      msgDegree: '&#186;',
-
-      editing: false
+      editing: false,
+      message: ''
+    }
+  },
+  computed: {
+    ...mapState('pulseseq', ['sections']),
+    usedBy () {
+      return sectionsUsingComponent(this.sections, this.emr.name)
+    },
+    usedList () {
+      return listNames(this.usedBy)
+    }
+  },
+  watch: {
+    usedBy () {
+      this.message = ''
     }
   },
   methods: {
-    ...mapActions('pulseseq', ['deleteEmrByName', 'updateEmr']),
-    initEdit () {
-      this.editing = true
-    },
+    ...mapActions('pulseseq', ['deleteEmrByName']),
+    formatHz,
     async deleteClicked () {
-      try {
-        await this.deleteEmrByName(this.emr.name)
-      } catch (err) {
-        alert(err.message)
+      if (this.usedBy.length) {
+        this.message = `${this.emr.name} is used in ${this.usedList}. Remove it from ` +
+          `${this.usedBy.length > 1 ? 'those sections' : 'that section'} first.`
+        return
       }
-    },
-    decode (str) {
-      return decode(str)
+      await this.deleteEmrByName(this.emr.name)
     }
   }
 }
 </script>
-
-<style scoped>
-  #emr-brief-edit {
-    width: 50%;
-  }
-
-  .card-body {
-    padding: 4px;
-  }
-
-  .card {
-    margin: 1px;
-  }
-
-  .btn-emr {
-    cursor: pointer;
-  }
-</style>

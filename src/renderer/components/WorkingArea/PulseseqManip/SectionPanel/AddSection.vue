@@ -1,13 +1,10 @@
 <template>
-  <btn-add-vertical v-if="!adding" label="Add Section" @click="adding=true"/>
-  <div v-else id='add-section' class="d-flex">
-    <edit-section 
-      v-bind:section="defaultSection"
-      v-bind:purpose="'add'"
-      v-on:add-section-finish="adding=false"
-    >
-    </edit-section>
-  </div>
+  <btn-add-vertical v-if="!adding" label="Add section" @click="adding = true"/>
+  <edit-section v-else
+    :section="defaultSection"
+    :purpose="'add'"
+    @add-section-finish="adding = false"
+  />
 </template>
 
 <script>
@@ -26,7 +23,7 @@ export default {
       defaultSection: {
         name: '',
         type: 'Delay',
-        size: 0,
+        size: 1,
         names: [],
         params: {}
       }
@@ -34,7 +31,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-
-</style>

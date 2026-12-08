@@ -32,12 +32,8 @@
             class="col-md-3"
             v-model="xtalEuler.gamma"
           >
-          <div class="btn btn-light btn-sm" @click="editXtalEulerOkClicked">
-            <i class="fas fa-check text-success"></i>    
-          </div>
-          <div class="btn btn-light btn-sm" @click="editXtalEulerCancelClicked">
-            <i class="fas fa-ban text-danger"></i>    
-          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" @click="editXtalEulerCancelClicked">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary" @click="editXtalEulerOkClicked">Save</button>
         </div>
         <div v-else class="d-flex flex-row"
           @click=editXtalEulerClicked()
@@ -60,6 +56,9 @@
               {{ stateSampleEuler.gamma }}
             </span>
           </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary edit-inline" title="Edit sample Euler angles" @click.stop="editXtalEulerClicked()">
+            <i class="fas fa-pen" aria-hidden="true"></i> Edit<span class="sr-only"> sample Euler angles</span>
+          </button>
         </div>
         <div v-if="showPowderOptions" 
           class="d-flex flex-column"
@@ -143,8 +142,8 @@
                 class="col-md-3"
                 v-model="tempEuler.gamma"
               >
-              <button class='btn btn-primary btn-sm' @click="addCustomEuler">
-                <i class='fas fa-plus'></i>
+              <button type="button" class='btn btn-primary btn-sm' @click="addCustomEuler">
+                <i class='fas fa-plus' aria-hidden="true"></i> Add orientation
               </button>
             </div>
             <div class="d-flex flex-wrap">
@@ -155,11 +154,12 @@
                 <span class="mr-1">{{decode(msgAlpha)}} {{euler.alpha}}</span>
                 <span class="mr-1">{{decode(msgBeta)}} {{euler.beta}}</span>
                 <span class="mr-1">{{decode(msgGamma)}} {{euler.gamma}}</span>
-                <span class="ml-1">
-                  <i class="fas fa-times item-custom-euler" 
-                    @click="removeCustomEuler(euler.id)"
-                  ></i>
-                </span>
+                <button type="button" class="chip-remove ml-1" title="Remove this orientation"
+                  :aria-label="`Remove orientation ${euler.alpha}, ${euler.beta}, ${euler.gamma}`"
+                  @click="removeCustomEuler(euler.id)"
+                >
+                  <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
               </div>
             </div>
           </div>

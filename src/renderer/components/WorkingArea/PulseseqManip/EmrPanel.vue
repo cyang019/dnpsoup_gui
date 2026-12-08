@@ -1,12 +1,11 @@
 <template>
-  <div class="d-flex flex-wrap align-items-start component-list">
+  <div class="item-list">
     <emr-brief
       v-for="(emr, index) in emrs"
-      :key="index"
+      :key="emr.name"
       :emr="emr"
       :emrIndex="index"
-    >
-    </emr-brief>
+    />
     <add-emr/>
   </div>
 </template>
@@ -27,7 +26,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.component-list { gap: .45rem; }
-</style>

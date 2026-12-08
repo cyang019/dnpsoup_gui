@@ -148,3 +148,248 @@ body {
   flex-basis: 5.6rem;
   max-width: 100%;
 }
+
+/* Pulse sequence: component and section cards, their editors, and the sequence. */
+#home .item-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: .6rem;
+}
+
+#home .item-card,
+#home .item-form {
+  min-width: 13rem;
+  padding: .55rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: .85rem;
+}
+
+#home .item-card p,
+#home .item-form p {
+  margin: .15rem 0;
+}
+
+#home .item-head {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+#home .item-name {
+  margin-right: auto;
+  font-size: .95rem;
+}
+
+#home .type-tag,
+#home .spin-tag {
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+#home .section-card.type-delay .type-tag {
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+
+#home .channel-list {
+  margin: .2rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+#home .members {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+}
+
+#home .member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  padding: .05rem .45rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: .8rem;
+}
+
+#home .member-sep {
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+#home .usage {
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+#home .usage.unused {
+  font-style: italic;
+}
+
+#home .item-message,
+#home .empty-note {
+  color: var(--danger);
+  font-size: .8rem;
+}
+
+#home .empty-note {
+  margin: 0 0 .5rem;
+  color: var(--muted);
+}
+
+#home .item-form {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  min-width: min(100%, 22rem);
+  background: var(--surface-subtle);
+}
+
+#home .form-title {
+  font-weight: 650;
+}
+
+#home .form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .5rem;
+  margin: 0;
+}
+
+#home .form-row > span:first-child {
+  min-width: 7.5rem;
+  color: var(--muted);
+}
+
+#home .form-row input[type="number"] {
+  width: 8rem;
+}
+
+#home .type-help {
+  margin-left: 8rem;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+#home .channel-fields {
+  margin: .2rem 0;
+  padding: .4rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+#home .channel-fields legend {
+  width: auto;
+  margin: 0;
+  padding: 0 .3rem;
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+#home .channel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .4rem;
+  margin-bottom: .35rem;
+}
+
+#home .channel-row label {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+#home .channel-row input[type="number"] {
+  width: 7rem;
+}
+
+#home .member-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+}
+
+#home .chip-remove {
+  padding: 0 .1rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  line-height: 1;
+}
+
+#home .chip-remove:hover {
+  color: var(--danger);
+}
+
+#home .check-row {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+}
+
+#home .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .4rem;
+  margin-top: .3rem;
+}
+
+#home .sequence-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0 0 .6rem;
+  padding: 0;
+  list-style: none;
+}
+
+#home .sequence-step {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .3rem .35rem .3rem .45rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+#home .step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+#home .step-body {
+  display: flex;
+  flex-direction: column;
+  margin-right: .2rem;
+  line-height: 1.2;
+}
+
+#home .edit-inline {
+  align-self: center;
+  margin-left: auto;
+}

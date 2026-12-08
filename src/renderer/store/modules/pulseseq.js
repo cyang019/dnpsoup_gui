@@ -100,6 +100,14 @@ const mutations = {
   removeSubSequenceByName: (state, subseqName) => {
     state.sequence = state.sequence.filter(name => name !== subseqName)
   },
+  removeSubSequenceAt: (state, index) => {
+    state.sequence.splice(index, 1)
+  },
+  moveSubSequence: (state, { from, to }) => {
+    if (to < 0 || to >= state.sequence.length) return
+    const [name] = state.sequence.splice(from, 1)
+    state.sequence.splice(to, 0, name)
+  },
   resetPulseseq: (state) => {
     state.increment = 1.0e-9
     state.emrs = []
@@ -151,6 +159,12 @@ const actions = {
   },
   deleteNameInSequence ({ commit }, sectionName) {
     commit('removeSubSequenceByName', sectionName)
+  },
+  removeFromSequenceAt ({ commit }, index) {
+    commit('removeSubSequenceAt', index)
+  },
+  moveInSequence ({ commit }, payload) {
+    commit('moveSubSequence', payload)
   },
   resetPulseseq ({ commit }) {
     commit('resetPulseseq')

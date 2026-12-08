@@ -10,10 +10,10 @@
         v-model="tempValue"
         @keydown.enter.prevent="editValueOkClicked"
       >
-      <button type="button" class="btn btn-sm btn-primary" aria-label="Apply change" @click="editValueOkClicked">
+      <button type="button" class="btn btn-sm btn-primary" aria-label="Apply change" title="Apply change" @click="editValueOkClicked">
         <i class="fas fa-check" aria-hidden="true"></i>
       </button>
-      <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Cancel edit" @click="editValueCancelClicked">
+      <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Cancel edit" title="Cancel" @click="editValueCancelClicked">
         <i class="fas fa-times" aria-hidden="true"></i>
       </button>
     </div>

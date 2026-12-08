@@ -35,18 +35,8 @@
           <label class="mr-2">s</label>
         </div>
         <div class="d-flex flex-row justify-content-end">
-          <div class="btn btn-light" @click="okClicked">
-            <span>
-              <i class="fas fa-check text-success"></i>
-              OK
-            </span>
-          </div>
-          <div class="btn btn-light" @click="cancelClicked">
-            <span>
-              <i class="fas fa-ban text-danger"></i>
-              Cancel
-            </span>
-          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" @click="cancelClicked">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary" @click="okClicked">Save</button>
         </div>
       </div>
     </div>

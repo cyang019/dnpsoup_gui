@@ -11,12 +11,8 @@
           v-on:spin-unselect-for-group="removeSpin($event)"
         />
       </div>
-      <div class="btn btn-primary btn-sm mr-1" @click="okClicked">
-        <span>OK</span>
-      </div>
-      <div @click="adding=false" class="btn btn-primary btn-sm">
-        <span>Cancel</span>
-      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary mr-1" @click="adding=false">Cancel</button>
+      <button type="button" class="btn btn-sm btn-primary" @click="okClicked">Add group</button>
     </div>
   </div>
 </template>

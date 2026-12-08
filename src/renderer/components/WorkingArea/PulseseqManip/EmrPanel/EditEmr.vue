@@ -1,222 +1,116 @@
 <template>
-  <div id="edit-emr" class="container">
-    <div class="d-flex flex-column">
-      <small v-if="nameError.length > 0" class="text-danger">
-        {{nameError}}
-      </small>
-      <div class="form-group mb-0">
-        <label class="col-form-label">
-          EMR Name
+  <form class="item-form" @submit.prevent="okClicked">
+    <p class="form-title">{{ purpose === 'add' ? 'New radiation component' : `Edit ${emr.name}` }}</p>
+    <label class="form-row">
+      <span>Name</span>
+      <input type="text" v-model.trim="tempEmr.name" placeholder="e.g. mw">
+    </label>
+    <small v-if="nameError" class="text-danger" role="alert">{{ nameError }}</small>
+
+    <fieldset class="channel-fields">
+      <legend>Channels</legend>
+      <p v-if="!tempEmr.channels.length" class="text-muted">
+        Add a channel for each spin type the field acts on.
+      </p>
+      <div v-for="(channel, index) in tempEmr.channels" :key="index" class="channel-row">
+        <label>
+          <span>Spin</span>
+          <select v-model="channel.spinType">
+            <option v-for="option in channelOptions" :key="option" :value="option">{{ option }}</option>
+          </select>
         </label>
-        <input type="text" v-model="tempEmr.name">
+        <label>
+          <span>γB₁ (Hz)</span>
+          <input type="number" step="any" min="0" v-model.number="channel.frequency">
+        </label>
+        <label>
+          <span>Phase (°)</span>
+          <input type="number" step="any" v-model.number="channel.phase">
+        </label>
+        <icon-button icon="fas fa-times" danger :label="`Remove ${channel.spinType} channel`"
+          @click="tempEmr.channels.splice(index, 1)"/>
       </div>
-      <div v-if="!addingChannel">
-        <div class="btn btn-primary btn-sm" @click="addChannel">
-          <i class="fas fa-plus"></i>
-          <span>Add Channel</span>
-        </div>
-      </div>
-      <div v-else class="card">
-        <div class="card-body">
-          <div class="d-flex flex-column">
-            <div class="form-group mb-0">
-              <label class="col-form-label">spin</label>
-              <select v-model="tempChannel.spinType">
-                <option v-for="(option, index) in channelOptions" :key="index"
-                  :value="option"
-                >
-                  {{option}}
-                </option>
-              </select>
-            </div>
-            <small v-if="gammaB1Error.length > 0" class="text-danger">
-              {{gammaB1Error}}
-            </small>
-            <div class="form-group mb-0">
-              <label class="col-form-group">
-                {{decode(msgGamma)}}B1 (Hz)
-              </label>
-              <input class="col-md-3"
-                type="number" step="any" 
-                v-model="tempChannel.frequency"
-              >
-              <label for="" class="col-form-group ml-1">
-                Phase (Degree)
-              </label>
-              <input class="col-md-3" 
-                type="number" step="any" v-model="tempChannel.phase"
-              >
-            </div>
-            <div class="d-flex flex-row justify-content-end">
-              <div class="btn btn-light" @click="confirmAddChannel">
-                <i class="fas fa-check"></i>    
-              </div>
-              <div class="btn btn-light" @click="cancelAddChannel">
-                <i class="fas fa-times"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div v-for="(channel, index) in tempEmr.channels" :key=index>
-        <emr-channel
-          :channel="channel"
-          :channelIndex="index"
-          v-on:emr-channel-remove="removeChannel"
-          v-on:emr-channel-change="changeChannel"
-        >
-        </emr-channel>
-      </div>
-      <div class="d-flex flex-row justify-content-end">
-        <div class="btn btn-light" @click=okClicked>
-          <i class="fas fa-check text-success"></i>
-          <span>OK</span>
-        </div>
-        <div class="btn btn-light" @click=cancelClicked>
-          <i class="fas fa-ban text-danger"></i>
-          Cancel
-        </div>
-      </div>
+      <small v-if="channelError" class="text-danger" role="alert">{{ channelError }}</small>
+      <button type="button" class="btn btn-sm btn-outline-secondary" @click="addChannel">
+        <i class="fas fa-plus" aria-hidden="true"></i> Add channel
+      </button>
+    </fieldset>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-sm btn-outline-secondary" @click="cancelClicked">Cancel</button>
+      <button type="submit" class="btn btn-sm btn-primary">{{ purpose === 'add' ? 'Add component' : 'Save' }}</button>
     </div>
-  </div>
+  </form>
 </template>
 
 <script>
-import EmrChannel from './EmrChannel.vue'
 import { mapState, mapActions } from 'vuex'
-import { decode } from 'he'
+import IconButton from '../../common/IconButton.vue'
 
 export default {
   name: 'edit-emr',
   props: ['purpose', 'emr', 'emrIndex'],
+  emits: ['edit-emr-finish'],
   components: {
-    EmrChannel
+    IconButton
   },
   computed: {
     ...mapState('pulseseq', ['channelOptions', 'emrs'])
   },
   data () {
     return {
-      addingChannel: false,
-
       nameError: '',
-      gammaB1Error: '',
-
+      channelError: '',
       tempEmr: {
-        channels: Object.assign([], this.emr.channels),
-        edit: this.purpose,
-        index: parseInt(this.emrIndex),
-        name: this.emr.name.slice(0, this.emr.name.length)
-      },
-      tempChannel: {
-        spinType: 'e',
-        frequency: 0.0, // gamma B1
-        phase: 0.0, // in degrees
-        offset: 0.0 // unused
-      },
-      msgGamma: '&#x3B3;'
+        name: this.emr.name,
+        channels: this.emr.channels.map(channel => ({ offset: 0.0, ...channel }))
+      }
     }
   },
   methods: {
-    ...mapActions('pulseseq', ['addEmr', 'updateEmr']),
-    copyEmr () {
-      let result = {
-        name: '',
-        channels: [],
-        edit: this.purpose,
-        index: this.emrIndex
-      }
-      result.name = this.emr.name.slice(0, this.emr.name.length)
-      for (const channel of this.emr.channels) {
-        let tempC = Object.assign({}, channel)
-        result.channels.push(tempC)
-      }
-      return result
+    ...mapActions('pulseseq', ['updateEmr']),
+    addChannel () {
+      const used = this.tempEmr.channels.map(channel => channel.spinType)
+      const spinType = this.channelOptions.find(option => !used.includes(option)) || this.channelOptions[0]
+      this.tempEmr.channels.push({ spinType, frequency: 0.0, phase: 0.0, offset: 0.0 })
     },
     okClicked () {
-      let success = this.validateEmr()
-      if (!success) return
-      let committedEmr = Object.assign({}, this.tempEmr)
-      this.updateEmr(committedEmr)
+      if (!this.validate()) return
+      this.updateEmr({
+        name: this.tempEmr.name,
+        channels: this.tempEmr.channels.map(channel => ({
+          ...channel,
+          frequency: Number(channel.frequency),
+          phase: Number(channel.phase)
+        })),
+        edit: this.purpose,
+        index: parseInt(this.emrIndex)
+      })
       this.$emit('edit-emr-finish', true)
     },
     cancelClicked () {
-      this.resetChannel()
       this.$emit('edit-emr-finish', false)
     },
-    addChannel () {
-      this.addingChannel = true
-      this.resetChannel()
-    },
-    confirmAddChannel () {
-      let success = this.validateChannel()
-      if (!success) return
-      let commitedChannel = Object.assign({}, this.tempChannel)
-      this.tempEmr.channels.push(commitedChannel)
-      this.resetChannel()
-      this.addingChannel = false
-    },
-    removeChannel (index) {
-      this.tempEmr.channels.splice(index, 1)
-    },
-    changeChannel (event) {
-      let success = this.validateChannel()
-      if (!success) return
-      this.tempEmr.channels.splice(event.channelIndex, 1, event.channelValue)
-      this.addingChannel = false
-      this.resetChannel()
-    },
-    cancelAddChannel () {
-      this.addingChannel = false
-      this.resetChannel()
-    },
-    resetChannel () {
-      this.tempChannel = {
-        spinType: 'e',
-        frequency: 0.0, // gamma B1
-        phase: 0.0, // in degrees
-        offset: 0.0 // unused
-      }
-    },
-    decode (str) {
-      return decode(str)
-    },
-    validateChannel () {
-      this.gammaB1Error = ''
-      let success = true
-      if (this.tempChannel.frequency < 0) {
-        this.gammaB1Error = 'Frequency cannot be negative.'
-        success = false
-      }
-      return success
-    },
-    validateEmr () {
+    validate () {
       this.nameError = ''
-      let success = true
-      if (this.tempEmr.name.length === 0) {
-        this.nameError = 'EMR name cannot be empty.'
-        success = false
+      this.channelError = ''
+      if (!this.tempEmr.name) {
+        this.nameError = 'Give the component a name.'
+      } else if ((this.purpose === 'add' || this.tempEmr.name !== this.emr.name) &&
+        this.emrs.some(emr => emr.name === this.tempEmr.name)) {
+        this.nameError = `A component named ${this.tempEmr.name} already exists.`
       }
-      if (this.purpose === 'add' || this.tempEmr.name !== this.emr.name) {
-        let index = this.emrs.findIndex(elem => elem.name === this.tempEmr.name)
-        if (index !== -1) {
-          this.nameError = this.tempEmr.name + ' already exists.'
-          success = false
-        }
+      const channels = this.tempEmr.channels
+      if (channels.some(channel => !Number.isFinite(Number(channel.frequency)) || channel.frequency === '' ||
+        !Number.isFinite(Number(channel.phase)) || channel.phase === '')) {
+        this.channelError = 'Every channel needs a γB₁ and a phase.'
+      } else if (channels.some(channel => Number(channel.frequency) < 0)) {
+        this.channelError = 'γB₁ can\'t be negative.'
+      } else if (new Set(channels.map(channel => channel.spinType)).size < channels.length) {
+        this.channelError = 'Use one channel per spin type.'
       }
-      return success
+      return !this.nameError && !this.channelError
     }
   }
 }
 </script>
-
-<style scoped>
-.container {
-  margin: 2px;
-  padding: 2px;
-}
-
-.card-body {
-  padding: 2px;
-}
-</style>

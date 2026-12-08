@@ -4,12 +4,14 @@
       v-if="!showDetails"
       type="button"
       class="interaction-chip"
+      aria-expanded="false"
+      title="Show details"
       @click="showDetails=true"
     >
       <span class="interaction-ids">{{ genIndicesRepresentation() }}</span> {{ interaction.name }}
     </button>
     <div v-else class="card interaction-details">
-      <button type="button" class="interaction-chip mb-2" @click="showDetails=false">
+      <button type="button" class="interaction-chip mb-2" aria-expanded="true" title="Hide details" @click="showDetails=false">
         <span class="interaction-ids">{{ genIndicesRepresentation() }}</span> {{ interaction.name }}
       </button>
       <div v-if="hasEllipsoid">
@@ -19,7 +21,7 @@
         Euler: {{ interaction.entries.euler.alpha }}, {{ interaction.entries.euler.beta }}, {{ interaction.entries.euler.gamma }}
       </div>
       <div class="d-flex justify-content-end">
-        <button type="button" class="btn btn-light btn-sm" aria-label="Delete interaction" @click="removeInteraction(interaction.id)">
+        <button type="button" class="btn btn-light btn-sm" aria-label="Delete interaction" title="Delete interaction" @click="removeInteraction(interaction.id)">
           <i class="far fa-trash-alt" aria-hidden="true"></i>
         </button>
       </div>
