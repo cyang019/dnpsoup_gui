@@ -119,11 +119,11 @@
   },
   "homepage": "https://github.com/cyang019/dnpsoup-gui#readme",
   "dnpsoupEngine": {
-    "version": "0.2.2",
+    "version": "0.3.0",
     "sha256": {
-      "macos-arm64": "ee61dd47d3a6c1ffcbac01081a07f9a13b2217936c6fa5d2d7a09aa2138d3fd5",
-      "macos-x86_64": "e653f0f1ddf5a25dd9c4da3a59975c31cb5f1eace2a490d61d5957fb1ce3bf98",
-      "windows-x86_64": "b51cae06fec432b968bf4f3064dd29e42b0de02e72eb2599233989145511f3ce"
+      "macos-arm64": "bd3d94cba0b1513a18a04f786555602746442850ccd3fedbdd3df6751ebb0ded",
+      "macos-x86_64": "3f82253c804b3c8ff911d2cb1a2f45a52131cdcf73d5aa6a1a507d7733604f5e",
+      "windows-x86_64": "808c8074c0a4e1b6b9c20e959c48f7b579ce00371445ecb587ea2fe56a14db13"
     }
   }
 }
