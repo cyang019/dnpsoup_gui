@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: cyang019/dnpsoup
-          ref: 3c102fd7037f9c03651bd5dd8452ac11d7fb2be8  # v0.2.2, the packaged engine
+          ref: e3b5ad4085c85eb18dc98138e4257cd35517d8a0  # v0.3.0, the packaged engine
           path: dnpsoup
           sparse-checkout: examples
       # Update together with schema/ when the SDK publishes a new schema.
