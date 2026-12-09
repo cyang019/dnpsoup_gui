@@ -6,6 +6,13 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     // Main-process tests need Node; renderer tests opt into jsdom per file.
-    environment: 'node'
+    environment: 'node',
+    // Only measured with --coverage (as CI runs it).
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+      reportsDirectory: 'coverage'
+    }
   }
 })
