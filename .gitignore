@@ -11,3 +11,4 @@ thumbs.db
 .env
 
 out/
+coverage/

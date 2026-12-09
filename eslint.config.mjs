@@ -4,7 +4,7 @@ import pluginVue from 'eslint-plugin-vue'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['out/**', 'build/**', 'dist/**', 'node_modules/**', 'resources/**'] },
+  { ignores: ['out/**', 'build/**', 'dist/**', 'node_modules/**', 'resources/**', 'coverage/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/essential'],
