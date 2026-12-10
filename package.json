@@ -1,6 +1,6 @@
 {
   "name": "dnpsoup_gui",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": "Chen Yang <yangcnju@gmail.com>",
   "description": "Graphical input editor and runner for the DNPSOUP simulator",
   "license": "BSD-3-Clause",
