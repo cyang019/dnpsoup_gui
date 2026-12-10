@@ -1,6 +1,6 @@
 {
   "name": "dnpsoup_gui",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": "Chen Yang <yangcnju@gmail.com>",
   "description": "Graphical input editor and runner for the DNPSOUP simulator",
   "license": "BSD-3-Clause",
@@ -119,11 +119,11 @@
   },
   "homepage": "https://github.com/cyang019/dnpsoup-gui#readme",
   "dnpsoupEngine": {
-    "version": "0.3.0",
+    "version": "0.3.1",
     "sha256": {
-      "macos-arm64": "bd3d94cba0b1513a18a04f786555602746442850ccd3fedbdd3df6751ebb0ded",
-      "macos-x86_64": "3f82253c804b3c8ff911d2cb1a2f45a52131cdcf73d5aa6a1a507d7733604f5e",
-      "windows-x86_64": "808c8074c0a4e1b6b9c20e959c48f7b579ce00371445ecb587ea2fe56a14db13"
+      "macos-arm64": "c087324a9f7e2e16491529c6d840b07884cd46f95441c6aa8e8ecb23037b9a17",
+      "macos-x86_64": "031c3e36a3d4afdcd67d2ed388772fd290e7a1f2b487f3386dc29713111846b8",
+      "windows-x86_64": "d35ed759b7562a5500ffd413ad23971ffe8dd63e2a6635d0ef5360b98efe95a7"
     }
   }
 }
